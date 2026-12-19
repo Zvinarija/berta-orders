@@ -1,0 +1,245 @@
+{
+  "proizvodi": [
+    {
+      "sifra": "M01",
+      "kategorija": "Čisti med",
+      "naziv": "Bagremov med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1250,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkI8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M02",
+      "kategorija": "Čisti med",
+      "naziv": "Cvjetni med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 950,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkM8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M03",
+      "kategorija": "Čisti med",
+      "naziv": "Šumski med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1350,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPsWgPC90ZXh0Pjwvc3ZnPg=="
+    },
+    {
+      "sifra": "M04",
+      "kategorija": "Čisti med",
+      "naziv": "Lipov med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1000,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkw8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M05",
+      "kategorija": "Čisti med",
+      "naziv": "Kestenov med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1350,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPks8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M06",
+      "kategorija": "Čisti med",
+      "naziv": "Livadni med",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1100,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkw8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M07",
+      "kategorija": "Čisti med",
+      "naziv": "Med od repice",
+      "pakiranje": "900 g",
+      "cijenaCenti": 950,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPk08L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "M08",
+      "kategorija": "Čisti med",
+      "naziv": "Med u tubi",
+      "pakiranje": "350 g",
+      "cijenaCenti": 550,
+      "trebaVrstu": true,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Y3ZTNhMSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPk08L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X01",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Imunobomba",
+      "pakiranje": "265 g",
+      "cijenaCenti": 950,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkk8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X02",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Imunobomba",
+      "pakiranje": "450 g",
+      "cijenaCenti": 1500,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkk8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X03",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Imunobomba",
+      "pakiranje": "900 g",
+      "cijenaCenti": 2550,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkk8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X04",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Đumbirko",
+      "pakiranje": "265 g",
+      "cijenaCenti": 800,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPsSQPC90ZXh0Pjwvc3ZnPg=="
+    },
+    {
+      "sifra": "X05",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Đumbirko",
+      "pakiranje": "450 g",
+      "cijenaCenti": 1100,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPsSQPC90ZXh0Pjwvc3ZnPg=="
+    },
+    {
+      "sifra": "X06",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Kremasti med s aronijom",
+      "pakiranje": "265 g",
+      "cijenaCenti": 800,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPks8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X07",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Kremasti med s aronijom",
+      "pakiranje": "450 g",
+      "cijenaCenti": 1100,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPks8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "X08",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Čoko legendica",
+      "pakiranje": "265 g",
+      "cijenaCenti": 800,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPsSMPC90ZXh0Pjwvc3ZnPg=="
+    },
+    {
+      "sifra": "X09",
+      "kategorija": "Imuno & mixevi",
+      "naziv": "Čoko legendica",
+      "pakiranje": "450 g",
+      "cijenaCenti": 1100,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2YxYzlhNSIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPsSMPC90ZXh0Pjwvc3ZnPg=="
+    },
+    {
+      "sifra": "P01",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Pelud",
+      "pakiranje": "200 g",
+      "cijenaCenti": 600,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPlA8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "P02",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Perga",
+      "pakiranje": "25 g",
+      "cijenaCenti": 2500,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPlA8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "P03",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Perga",
+      "pakiranje": "80 g",
+      "cijenaCenti": 7500,
+      "trebaVrstu": false
+    },
+    {
+      "sifra": "P04",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Matična mliječ",
+      "pakiranje": "10 g",
+      "cijenaCenti": 2150,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPk08L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "P05",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Propolis kapi",
+      "pakiranje": "10 ml",
+      "cijenaCenti": 450,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPlA8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "P06",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Propolis kapi",
+      "pakiranje": "20 ml",
+      "cijenaCenti": 650,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPlA8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "P07",
+      "kategorija": "Ostali pčelinji proizvodi",
+      "naziv": "Propolis u spreju",
+      "pakiranje": "20 ml",
+      "cijenaCenti": 750,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2U1ZDNhOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPlA8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "S01",
+      "kategorija": "Posebna ponuda",
+      "naziv": "Bagrem u saću",
+      "pakiranje": "900 g",
+      "cijenaCenti": 1850,
+      "trebaVrstu": false,
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Q5ZTJiOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPkI8L3RleHQ+PC9zdmc+"
+    },
+    {
+      "sifra": "S02",
+      "kategorija": "Posebna ponuda",
+      "naziv": "Megaimunobomba",
+      "pakiranje": "2700 g",
+      "cijenaCenti": 6400,
+      "trebaVrstu": false,
+      "opis": "tri staklenke Imunobombe od 900 g",
+      "slika": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48cmVjdCB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgZmlsbD0iI2Q5ZTJiOCIvPjx0ZXh0IHg9IjU2IiB5PSI3NCIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iNDgiIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMzYjI0MTIiPk08L3RleHQ+PC9zdmc+"
+    }
+  ],
+  "postavke": {
+    "dostavaCenti": 500,
+    "besplatnaDostavaOdCenti": 5000,
+    "pouzeceCenti": 100,
+    "maxKolicina": 20
+  },
+  "token": "preview-token"
+}

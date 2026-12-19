@@ -1,0 +1,268 @@
+import type { Product, Settings } from '../shared/catalogue';
+import { lineLabel } from '../shared/pricing';
+import type { Quote } from '../shared/pricing';
+import type { Order } from '../shared/validation';
+import { CATALOGUE_HEADERS, CATALOGUE_REQUIRED, ORDER_HEADERS, SETTINGS_HEADERS } from './sheetSchema';
+
+export type ServerSettings = Settings & { narudzbiPoSatu: number; ponudaDnevno: number; emailObavijesti: string };
+
+const CENT_TOLERANCE = 1e-6;
+// Solo's opis_usluge holds 500 characters; the rest is the longest " (vrsta: …)" suffix (9 + 50 + 1).
+const MAX_LABEL_LENGTH = 500 - 60;
+
+function fromNumber(v: number): number | null {
+  if (!Number.isFinite(v) || v < 0) return null;
+  const cents = v * 100;
+  const rounded = Math.round(cents);
+  if (Math.abs(cents - rounded) > CENT_TOLERANCE || !Number.isSafeInteger(rounded)) return null;
+  return rounded;
+}
+
+export function eurosToCents(v: unknown): number | null {
+  if (typeof v === 'number') return fromNumber(v);
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  let normalized: string;
+  if (s.includes(',')) {
+    if (!/^(\d+|\d{1,3}(\.\d{3})+),\d{1,3}$/.test(s)) return null;
+    // "1,230" is 1,23 or 1230 depending on who typed it, like "1.230".
+    if (/^\d+,\d{3}$/.test(s)) return null;
+    normalized = s.replace(/\./g, '').replace(',', '.');
+  } else {
+    // "1.230" reads as 1,23 or as 1230 depending on who typed it, so it is refused.
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+    normalized = s;
+  }
+  return fromNumber(Number(normalized));
+}
+
+function cellText(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  return '';
+}
+
+function isEmptyRow(row: unknown[]): boolean {
+  return row.every((c) => cellText(c) === '');
+}
+
+function headerIndex(headerRow: unknown[] | undefined): Map<string, number> {
+  const map = new Map<string, number>();
+  (headerRow ?? []).forEach((h, i) => {
+    const name = cellText(h);
+    if (name !== '' && !map.has(name)) map.set(name, i);
+  });
+  return map;
+}
+
+function parseBool(v: unknown): boolean | null {
+  if (typeof v === 'boolean') return v;
+  const s = cellText(v).toLowerCase();
+  if (s === '' || s === 'false' || s === 'ne') return false;
+  if (s === 'true' || s === 'da') return true;
+  return null;
+}
+
+function parseIntValue(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isSafeInteger(v) ? v : null;
+  const s = cellText(v);
+  return /^\d+$/.test(s) && Number.isSafeInteger(Number(s)) ? Number(s) : null;
+}
+
+export function parseCatalogue(values: unknown[][]): { products: Product[]; errors: string[] } {
+  const errors: string[] = [];
+  const idx = headerIndex(values[0]);
+  const missing = CATALOGUE_REQUIRED.filter((h) => !idx.has(h));
+  if (missing.length > 0) {
+    return { products: [], errors: [`Cjenik: nedostaje stupac ${missing.map((h) => `"${h}"`).join(', ')}.`] };
+  }
+
+  const get = (row: unknown[], header: string): unknown => {
+    const i = idx.get(header);
+    return i === undefined ? undefined : row[i];
+  };
+
+  const products: Product[] = [];
+  const seen = new Set<string>();
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    if (!row || isEmptyRow(row)) continue;
+    const where = `Cjenik, redak ${String(r + 1)}`;
+    const rowErrors: string[] = [];
+
+    const sifra = cellText(get(row, CATALOGUE_HEADERS.sifra));
+    if (sifra === '') rowErrors.push(`${where}: nedostaje šifra.`);
+    else if (seen.has(sifra)) rowErrors.push(`${where}: šifra "${sifra}" se ponavlja.`);
+
+    const cijenaCenti = eurosToCents(get(row, CATALOGUE_HEADERS.cijena));
+    if (cijenaCenti === null) rowErrors.push(`${where}: cijena nije ispravna.`);
+
+    for (const h of [CATALOGUE_HEADERS.kategorija, CATALOGUE_HEADERS.naziv, CATALOGUE_HEADERS.pakiranje]) {
+      if (cellText(get(row, h)) === '') rowErrors.push(`${where}: nedostaje ${h.toLowerCase()}.`);
+    }
+    const labelLength = cellText(get(row, CATALOGUE_HEADERS.naziv)).length + 1 + cellText(get(row, CATALOGUE_HEADERS.pakiranje)).length;
+    if (labelLength > MAX_LABEL_LENGTH) rowErrors.push(`${where}: naziv i pakiranje su predugi.`);
+
+    const slika = cellText(get(row, CATALOGUE_HEADERS.slika));
+    if (slika !== '' && !/^https:\/\/\S+$/i.test(slika)) rowErrors.push(`${where}: poveznica slike mora počinjati s https://.`);
+
+    const aktivno = parseBool(get(row, CATALOGUE_HEADERS.aktivno));
+    const trebaVrstu = parseBool(get(row, CATALOGUE_HEADERS.trebaVrstu));
+    if (aktivno === null || trebaVrstu === null) rowErrors.push(`${where}: kvačica mora biti true/false ili da/ne.`);
+
+    const jedRaw = get(row, CATALOGUE_HEADERS.jedMjera);
+    let jedMjera = 2;
+    if (cellText(jedRaw) !== '') {
+      const parsed = parseIntValue(jedRaw);
+      if (parsed === null || parsed < 1) rowErrors.push(`${where}: Solo jed. mjera mora biti cijeli broj.`);
+      else jedMjera = parsed;
+    }
+
+    if (rowErrors.length > 0 || cijenaCenti === null || aktivno === null || trebaVrstu === null) {
+      errors.push(...rowErrors);
+      continue;
+    }
+
+    seen.add(sifra);
+    const product: Product = {
+      sifra,
+      kategorija: cellText(get(row, CATALOGUE_HEADERS.kategorija)),
+      naziv: cellText(get(row, CATALOGUE_HEADERS.naziv)),
+      pakiranje: cellText(get(row, CATALOGUE_HEADERS.pakiranje)),
+      cijenaCenti,
+      trebaVrstu,
+      aktivno,
+      jedMjera,
+    };
+    const opis = cellText(get(row, CATALOGUE_HEADERS.opis));
+    if (opis !== '') product.opis = opis;
+    if (slika !== '') product.slika = slika;
+    products.push(product);
+  }
+  return { products, errors };
+}
+
+export function parseSettings(values: unknown[][]): { settings: ServerSettings; errors: string[] } {
+  const errors: string[] = [];
+  const idx = headerIndex(values[0]);
+  const keyCol = idx.get(SETTINGS_HEADERS.kljuc);
+  const valueCol = idx.get(SETTINGS_HEADERS.vrijednost);
+  const settings: ServerSettings = {
+    dostavaCenti: 500,
+    besplatnaDostavaOdCenti: 5000,
+    pouzeceCenti: 100,
+    rokDana: 7,
+    tipUsluge: 0,
+    jedMjeraUsluga: 1,
+    maxKolicina: 20,
+    narudzbiPoSatu: 20,
+    ponudaDnevno: 30,
+    emailObavijesti: '',
+  };
+  if (keyCol === undefined || valueCol === undefined) {
+    const names = [
+      keyCol === undefined ? `"${SETTINGS_HEADERS.kljuc}"` : null,
+      valueCol === undefined ? `"${SETTINGS_HEADERS.vrijednost}"` : null,
+    ].filter((n) => n !== null);
+    return { settings, errors: [`Postavke: nedostaje stupac ${names.join(', ')}.`] };
+  }
+
+  const raw = new Map<string, unknown>();
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    if (!row) continue;
+    const key = cellText(row[keyCol]);
+    if (key !== '' && !raw.has(key)) raw.set(key, row[valueCol]);
+  }
+  const present = (key: string): boolean => cellText(raw.get(key)) !== '';
+
+  const euro = (key: string, set: (cents: number) => void): void => {
+    if (!present(key)) return;
+    const cents = eurosToCents(raw.get(key));
+    if (cents === null) errors.push(`Postavke: "${key}" mora biti iznos u eurima.`);
+    else set(cents);
+  };
+  const integer = (key: string, min: number, set: (n: number) => void, required = false): void => {
+    if (!present(key)) {
+      if (required) errors.push(`Postavke: nedostaje "${key}".`);
+      return;
+    }
+    const n = parseIntValue(raw.get(key));
+    if (n === null || n < min) errors.push(`Postavke: "${key}" mora biti cijeli broj od ${String(min)}.`);
+    else set(n);
+  };
+
+  euro('dostava', (c) => (settings.dostavaCenti = c));
+  euro('besplatna_dostava_od', (c) => (settings.besplatnaDostavaOdCenti = c));
+  euro('pouzece', (c) => (settings.pouzeceCenti = c));
+  integer('rok_dana', 0, (n) => (settings.rokDana = n));
+  integer('tip_usluge', 1, (n) => (settings.tipUsluge = n), true);
+  integer('jed_mjera_usluga', 1, (n) => (settings.jedMjeraUsluga = n));
+  integer('max_kolicina', 1, (n) => (settings.maxKolicina = n));
+  integer('narudzbi_po_satu', 1, (n) => (settings.narudzbiPoSatu = n));
+  integer('ponuda_dnevno', 1, (n) => (settings.ponudaDnevno = n));
+
+  const email = cellText(raw.get('email_obavijesti'));
+  if (email === '') errors.push('Postavke: nedostaje "email_obavijesti".');
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Postavke: "email_obavijesti" nije ispravna e-adresa.');
+  else settings.emailObavijesti = email;
+
+  return { settings, errors };
+}
+
+// Sheets converts a string written with setValues (a leading zero, "0001-2026", "(0911…)", "=…"); the
+// leading apostrophe keeps it as typed text. An empty string stays empty.
+export function textCell(s: string): string {
+  return s === '' ? '' : `'${s}`;
+}
+
+function itemsText(quote: Quote, order: Order, products: Product[]): string {
+  return quote.stavke
+    .map((l) => {
+      const product = products.find((p) => p.sifra === l.sifra);
+      const vrsta = product?.trebaVrstu && order.vrstaMeda ? ` (vrsta: ${order.vrstaMeda})` : '';
+      return `${String(l.kolicina)} × ${l.sifra === null || !product ? l.opis : lineLabel(product)}${vrsta}`;
+    })
+    .join('; ');
+}
+
+export function orderRow(
+  headers: string[],
+  o: {
+    broj: number;
+    vrijeme: Date;
+    status: string;
+    order: Order;
+    quote: Quote;
+    products: Product[];
+    kljuc: string;
+  },
+): unknown[] {
+  const { order, quote } = o;
+  const euros = (cents: number): number => cents / 100;
+  const byHeader: Record<(typeof ORDER_HEADERS)[number], unknown> = {
+    Broj: o.broj,
+    Vrijeme: o.vrijeme,
+    Status: textCell(o.status),
+    'Ime i prezime': textCell(order.ime),
+    Adresa: textCell(`${order.ulica}, ${order.postanskiBroj} ${order.mjesto}`),
+    Telefon: textCell(order.telefon),
+    'E-adresa': textCell(order.email),
+    Plaćanje: textCell(order.nacinPlacanja === 'uplata' ? 'Uplata' : 'Pouzeće'),
+    Stavke: textCell(itemsText(quote, order, o.products)),
+    Proizvodi: euros(quote.proizvodiCenti),
+    Dostava: euros(quote.dostavaCenti),
+    Pouzeće: euros(quote.pouzeceCenti),
+    Ukupno: euros(quote.ukupnoCenti),
+    Napomena: textCell(order.napomena ?? ''),
+    'Broj ponude': '',
+    PDF: '',
+    Greška: '',
+    Pokušaji: 0,
+    'ID ponude': '',
+    Ključ: textCell(o.kljuc),
+    Podaci: textCell(JSON.stringify(order)),
+  };
+  return headers.map((h) => (Object.prototype.hasOwnProperty.call(byHeader, h) ? byHeader[h as keyof typeof byHeader] : ''));
+}
