@@ -241,7 +241,7 @@ export function ponoviNeuspjele(): void {
   guarded(() => {
     const s = runRetries('menu');
     const ui = SpreadsheetApp.getUi();
-    const total = s.created + s.waiting + s.check + s.failed + s.left + s.noToken + s.busy + s.handled;
+    const total = s.created + s.waiting + s.check + s.failed + s.left + s.noToken + s.busy + s.handled + s.sent + s.expired;
     if (total === 0) {
       ui.alert('Ponovi neuspjele', 'Nema narudžbi za ponovni pokušaj.', ui.ButtonSet.OK);
       return;
@@ -252,6 +252,8 @@ export function ponoviNeuspjele(): void {
       `Provjeri u Solu: ${String(s.check)}`,
       `Greška: ${String(s.failed)}`,
     ];
+    if (s.sent > 0) lines.push(`Poslano kupcima: ${String(s.sent)}`);
+    if (s.expired > 0) lines.push(`Ponuda istekla, nije poslana kupcu: ${String(s.expired)}`);
     if (s.busy > 0) lines.push(`Preskočeno (zauzeto, pokušajte ponovno): ${String(s.busy)}`);
     if (s.handled > 0) lines.push(`Već obrađeno drugim pokretanjem: ${String(s.handled)}`);
     if (s.noToken > 0) lines.push(`Solo API token nije upisan, preskočeno narudžbi: ${String(s.noToken)}`);

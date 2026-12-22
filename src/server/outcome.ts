@@ -3,7 +3,10 @@ import type { SoloResult } from './soloResponse';
 import { STATUS } from './sheetSchema';
 
 export type RowPatch = Partial<
-  Record<'Status' | 'Broj ponude' | 'PDF' | 'Greška' | 'Pokušaji' | 'ID ponude', string | number>
+  Record<
+    'Status' | 'Broj ponude' | 'PDF' | 'Greška' | 'Pokušaji' | 'ID ponude' | 'Slanje kupcu' | 'Pokušaji slanja',
+    string | number
+  >
 >;
 
 const MAX_ATTEMPTS = 5;

@@ -33,7 +33,7 @@ window.google = { script: { run: (function make(success, failure) {
         if (payload.ime === 'poruka') {
           success({ ok: false, poruka: 'Stranica je istekla. Osvježite je i pošaljite narudžbu ponovno.' });
         } else {
-          success({ ok: true, broj: 27, ukupnoCenti: total(payload), email: payload.email });
+          success({ ok: true, broj: 27, ukupnoCenti: total(payload), email: payload.email, poslano: payload.ime !== 'čeka' });
         }
       }, 1000);
     }

@@ -6,7 +6,7 @@ export const GENERIC_MESSAGE =
 export type SubmitPayload = Order & { token: string; kljuc: string; web: string };
 
 export type Outcome =
-  | { kind: 'ok'; broj: number; ukupnoCenti: number; email: string }
+  | { kind: 'ok'; broj: number; ukupnoCenti: number; email: string; poslano: boolean }
   | { kind: 'errors'; errors: FieldError[] }
   | { kind: 'message'; text: string };
 
@@ -41,6 +41,7 @@ export function interpretResult(raw: unknown): Outcome {
       broj: typeof broj === 'number' ? broj : 0,
       ukupnoCenti: typeof ukupno === 'number' ? ukupno : 0,
       email: typeof email === 'string' ? email : '',
+      poslano: raw['poslano'] === true,
     };
   }
   const errors = raw['errors'];

@@ -19,6 +19,7 @@ export interface Confirmation {
   broj: number;
   ukupnoCenti: number;
   email: string;
+  poslano?: boolean;
 }
 
 export interface View {
@@ -650,11 +651,14 @@ export function createView(
         result.broj > 0 ? `Hvala, narudžba br. ${String(result.broj)} je zaprimljena!` : 'Hvala, narudžba je zaprimljena!',
       );
       const where = result.email === '' ? 'vam e-poštom' : `na ${result.email}`;
+      const text = result.poslano
+        ? `Ponudu s podacima za plaćanje poslali smo ${where}. Ako je ne vidite za nekoliko minuta, provjerite i neželjenu poštu. Ako imate pitanja, pišite nam na WhatsApp ili Messenger.`
+        : `Ponudu s podacima za plaćanje poslat ćemo ${where}, obično isti dan. Ako imate pitanja, pišite nam na WhatsApp ili Messenger.`;
       done.replaceChildren(
         el('div', { class: 'ck' }, svg('M9 21l8 8 14-17', 40, '#3b2412', '4.5', '0 0 40 40')),
         heading,
         ...(hasTotal ? [el('p', { class: 'tt' }, `Ukupno ${formatEur(result.ukupnoCenti)}`)] : []),
-        el('p', {}, `Ponudu s podacima za plaćanje poslat ćemo ${where}, obično isti dan. Ako imate pitanja, pišite nam na WhatsApp ili Messenger.`),
+        el('p', {}, text),
         (() => {
           const again = el('button', { class: 'tbtn', type: 'button' }, 'Nova narudžba');
           again.addEventListener('click', () => {

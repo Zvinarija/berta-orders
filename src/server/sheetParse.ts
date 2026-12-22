@@ -4,7 +4,12 @@ import type { Quote } from '../shared/pricing';
 import type { Order } from '../shared/validation';
 import { CATALOGUE_HEADERS, CATALOGUE_REQUIRED, ORDER_HEADERS, SETTINGS_HEADERS } from './sheetSchema';
 
-export type ServerSettings = Settings & { narudzbiPoSatu: number; ponudaDnevno: number; emailObavijesti: string };
+export type ServerSettings = Settings & {
+  narudzbiPoSatu: number;
+  ponudaDnevno: number;
+  emailObavijesti: string;
+  slanjePonuda: boolean;
+};
 
 const CENT_TOLERANCE = 1e-6;
 // Solo's opis_usluge holds 500 characters; the rest is the longest " (vrsta: …)" suffix (9 + 50 + 1).
@@ -159,6 +164,7 @@ export function parseSettings(values: unknown[][]): { settings: ServerSettings; 
     narudzbiPoSatu: 20,
     ponudaDnevno: 30,
     emailObavijesti: '',
+    slanjePonuda: true,
   };
   if (keyCol === undefined || valueCol === undefined) {
     const names = [
@@ -202,6 +208,15 @@ export function parseSettings(values: unknown[][]): { settings: ServerSettings; 
   integer('max_kolicina', 1, (n) => (settings.maxKolicina = n));
   integer('narudzbi_po_satu', 1, (n) => (settings.narudzbiPoSatu = n));
   integer('ponuda_dnevno', 1, (n) => (settings.ponudaDnevno = n));
+
+  const slanje = raw.get('slanje_ponuda');
+  if (typeof slanje === 'boolean') settings.slanjePonuda = slanje;
+  else if (present('slanje_ponuda')) {
+    const s = cellText(slanje).toLowerCase();
+    if (s === 'da') settings.slanjePonuda = true;
+    else if (s === 'ne') settings.slanjePonuda = false;
+    else errors.push('Postavke: "slanje_ponuda" mora biti da ili ne.');
+  }
 
   const email = cellText(raw.get('email_obavijesti'));
   if (email === '') errors.push('Postavke: nedostaje "email_obavijesti".');
@@ -263,6 +278,8 @@ export function orderRow(
     'ID ponude': '',
     Ključ: textCell(o.kljuc),
     Podaci: textCell(JSON.stringify(order)),
+    'Slanje kupcu': '',
+    'Pokušaji slanja': 0,
   };
   return headers.map((h) => (Object.prototype.hasOwnProperty.call(byHeader, h) ? byHeader[h as keyof typeof byHeader] : ''));
 }

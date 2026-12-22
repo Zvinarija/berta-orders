@@ -8,7 +8,10 @@ const CATALOGUE_KEY = 'catalogue';
 const SETTINGS_KEY = 'settings';
 
 type OrderPatch = Partial<
-  Record<'Status' | 'Broj ponude' | 'PDF' | 'Greška' | 'Pokušaji' | 'ID ponude', unknown>
+  Record<
+    'Status' | 'Broj ponude' | 'PDF' | 'Greška' | 'Pokušaji' | 'ID ponude' | 'Slanje kupcu' | 'Pokušaji slanja',
+    unknown
+  >
 >;
 
 function sheet(name: string): GoogleAppsScript.Spreadsheet.Sheet {
@@ -145,6 +148,8 @@ export interface OrderRow {
   podaci: string;
   ukupnoCenti: number;
   pokusaji: number;
+  slanje: string;
+  pokusajiSlanja: number;
 }
 
 export function listOrderRows(): OrderRow[] {
@@ -155,6 +160,7 @@ export function listOrderRows(): OrderRow[] {
     if (typeof broj !== 'number') continue;
     const vrijeme = row[col(cols, 'Vrijeme')];
     const pokusaji = row[col(cols, 'Pokušaji')];
+    const pokusajiSlanja = row[col(cols, 'Pokušaji slanja')];
     result.push({
       broj,
       status: String(row[col(cols, 'Status')] ?? ''),
@@ -162,6 +168,8 @@ export function listOrderRows(): OrderRow[] {
       podaci: String(row[col(cols, 'Podaci')] ?? ''),
       ukupnoCenti: eurosToCents(row[col(cols, 'Ukupno')]) ?? 0,
       pokusaji: typeof pokusaji === 'number' ? pokusaji : 0,
+      slanje: String(row[col(cols, 'Slanje kupcu')] ?? '').trim(),
+      pokusajiSlanja: typeof pokusajiSlanja === 'number' ? pokusajiSlanja : 0,
     });
   }
   return result;
@@ -173,4 +181,31 @@ export function getOrderState(broj: number): { status: string; pokusaji: number 
   if (!row) return null;
   const pokusaji = row[col(cols, 'Pokušaji')];
   return { status: String(row[col(cols, 'Status')] ?? ''), pokusaji: typeof pokusaji === 'number' ? pokusaji : 0 };
+}
+
+export interface MailJob {
+  status: string;
+  slanje: string;
+  pokusajiSlanja: number;
+  brojPonude: string;
+  pdf: string;
+  ukupnoCenti: number;
+  podaci: string;
+}
+
+export function getMailJob(broj: number): MailJob | null {
+  const { cols, rows } = readOrders();
+  const row = rows.find((r) => r[col(cols, 'Broj')] === broj);
+  if (!row) return null;
+  const text = (header: string): string => String(row[col(cols, header)] ?? '').trim();
+  const pokusajiSlanja = row[col(cols, 'Pokušaji slanja')];
+  return {
+    status: text('Status'),
+    slanje: text('Slanje kupcu'),
+    pokusajiSlanja: typeof pokusajiSlanja === 'number' ? pokusajiSlanja : 0,
+    brojPonude: text('Broj ponude'),
+    pdf: text('PDF'),
+    ukupnoCenti: eurosToCents(row[col(cols, 'Ukupno')]) ?? 0,
+    podaci: String(row[col(cols, 'Podaci')] ?? ''),
+  };
 }

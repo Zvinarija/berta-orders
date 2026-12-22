@@ -1,5 +1,7 @@
 const DUPLICATE_SECONDS = 120;
 const HOUR_SECONDS = 3700;
+// The CacheService maximum.
+const DAY_SECONDS = 21600;
 
 function digest(s: string): string {
   return Utilities.base64EncodeWebSafe(
@@ -33,5 +35,15 @@ export function firstThisHour(name: string, hourKey: string): boolean {
   const key = `once:${name}:${hourKey}`;
   if (cache.get(key) !== null) return false;
   cache.put(key, '1', HOUR_SECONDS);
+  return true;
+}
+
+// True once per cache lifetime for an alert: the CacheService keeps a key 6 hours at most, so the alert can come up
+// to four times a day.
+export function firstToday(name: string): boolean {
+  const cache = CacheService.getScriptCache();
+  const key = `once:${name}:${Utilities.formatDate(new Date(), 'Europe/Zagreb', 'yyyyMMdd')}`;
+  if (cache.get(key) !== null) return false;
+  cache.put(key, '1', DAY_SECONDS);
   return true;
 }

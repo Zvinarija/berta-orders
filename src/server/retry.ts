@@ -7,7 +7,9 @@ import { outcomePatch } from './outcome';
 import type { RowPatch } from './outcome';
 import { isStillDue, planRetry, priceChangedMessage } from './retryPlan';
 import type { RetryAction } from './retryPlan';
-import { STATUS } from './sheetSchema';
+import { sendAction } from './offerMail';
+import { deliverOffer, expireOffer } from './sendOffer';
+import { SLANJE, STATUS } from './sheetSchema';
 import { clearCache, getCatalogue, getOrderState, getSettings, listOrderRows, updateOrder } from './sheets';
 import type { OrderRow } from './sheets';
 import type { ServerSettings } from './sheetParse';
@@ -61,11 +63,19 @@ export function createAndRecordOffer(job: OfferJob): OfferResult {
   const { broj, order, q, products, settings } = job;
   const counted = (patch: RowPatch): RowPatch =>
     job.retry && patch.Pokušaji === undefined ? { ...patch, Pokušaji: job.pokusaji + 1 } : patch;
-  const state: { solo?: SoloResult; entered: boolean; skipped: boolean; marked: boolean; status: string } = {
+  const state: {
+    solo?: SoloResult;
+    entered: boolean;
+    skipped: boolean;
+    marked: boolean;
+    status: string;
+    queued: boolean;
+  } = {
     entered: false,
     skipped: false,
     marked: false,
     status: '',
+    queued: false,
   };
   try {
     const message = withScriptLock(() => {
@@ -85,12 +95,18 @@ export function createAndRecordOffer(job: OfferJob): OfferResult {
       state.solo = answer;
       const { patch, notify } = outcomePatch(answer, q.ukupnoCenti, job.pokusaji);
       const full = counted(patch);
+      if (full.Status === STATUS.ponudaIzradena && settings.slanjePonuda) {
+        full['Slanje kupcu'] = SLANJE.ceka;
+        full['Pokušaji slanja'] = 0;
+      }
       updateOrder(broj, full);
       state.status = String(full.Status);
+      state.queued = full['Slanje kupcu'] === SLANJE.ceka;
       return notify;
     });
     if (state.skipped) return { kind: 'handled' };
     if (message !== null) notifyOwner(`narudžba ${String(broj)} treba pažnju`, message, broj);
+    if (state.queued && deliverOffer(broj, settings)) return { kind: 'status', status: STATUS.ponudaPoslana };
     return { kind: 'status', status: state.status };
   } catch (error) {
     const message = errorText(error);
@@ -162,6 +178,10 @@ export interface RetrySummary {
   left: number;
   busy: number;
   handled: number;
+  // Rows that became Ponuda poslana.
+  sent: number;
+  // Rows whose offer expired before it was e-mailed.
+  expired: number;
   // Rows that needed an offer while no Solo token is stored.
   noToken: number;
 }
@@ -191,7 +211,9 @@ export function runRetries(mode: 'trigger' | 'menu'): RetrySummary {
   const products = getCatalogue();
   const settings = getSettings();
   const now = new Date();
-  const summary: RetrySummary = { created: 0, waiting: 0, check: 0, failed: 0, left: 0, noToken: 0, busy: 0, handled: 0 };
+  const summary: RetrySummary = { created: 0, waiting: 0, check: 0, failed: 0, left: 0, noToken: 0, busy: 0, handled: 0, sent: 0, expired: 0 };
+  // Orders the offer loop dealt with; the send loop leaves them alone in this run.
+  const touched = new Set<number>();
 
   const planned: Array<{ row: OrderRow; action: RetryAction }> = [];
   for (const row of listOrderRows()) {
@@ -228,6 +250,7 @@ export function runRetries(mode: 'trigger' | 'menu'): RetrySummary {
           break;
         }
         case 'create': {
+          touched.add(row.broj);
           const result = createAndRecordOffer({
             broj: row.broj,
             order: action.order,
@@ -239,7 +262,8 @@ export function runRetries(mode: 'trigger' | 'menu'): RetrySummary {
             stillDue: () => isStillDue(getOrderState(row.broj), row),
           });
           if (result.kind === 'status') {
-            if (result.status === STATUS.ponudaIzradena) summary.created++;
+            if (result.status === STATUS.ponudaPoslana) summary.sent++;
+            if (result.status === STATUS.ponudaIzradena || result.status === STATUS.ponudaPoslana) summary.created++;
             else if (result.status === STATUS.cekaPonovniPokusaj) summary.waiting++;
             else if (result.status === STATUS.provjeriUSolu) summary.check++;
             else summary.failed++;
@@ -254,6 +278,18 @@ export function runRetries(mode: 'trigger' | 'menu'): RetrySummary {
       summary.failed++;
       console.error(`Retry of order ${String(row.broj)}: ${errorText(error)}`);
     }
+  }
+  const sendNow = new Date();
+  for (const row of listOrderRows()) {
+    if (touched.has(row.broj)) continue;
+    const action = sendAction(row, sendNow, settings.slanjePonuda, settings.rokDana);
+    if (action === 'skip') continue;
+    if (Date.now() - started > TIME_BUDGET_MS) {
+      summary.left++;
+      continue;
+    }
+    if (action === 'send' && deliverOffer(row.broj, settings)) summary.sent++;
+    else if (action === 'expired' && expireOffer(row.broj)) summary.expired++;
   }
   return summary;
 }

@@ -128,7 +128,26 @@ describe('parseSettings', () => {
       narudzbiPoSatu: 20,
       ponudaDnevno: 30,
       emailObavijesti: 'berta@example.com',
+      slanjePonuda: true,
     });
+  });
+
+  it('reads slanje_ponuda as da/ne text or a checkbox', () => {
+    const read = (v: unknown): { on: boolean; errors: string[] } => {
+      const { settings, errors } = parseSettings([
+        SETTINGS_HEAD,
+        ['tip_usluge', 3, ''],
+        ['email_obavijesti', 'berta@example.com', ''],
+        ['slanje_ponuda', v, ''],
+      ]);
+      return { on: settings.slanjePonuda, errors };
+    };
+    expect(read('')).toEqual({ on: true, errors: [] });
+    expect(read('da')).toEqual({ on: true, errors: [] });
+    expect(read(' NE ')).toEqual({ on: false, errors: [] });
+    expect(read(true)).toEqual({ on: true, errors: [] });
+    expect(read(false)).toEqual({ on: false, errors: [] });
+    expect(read('možda')).toEqual({ on: true, errors: ['Postavke: "slanje_ponuda" mora biti da ili ne.'] });
   });
 
   it('reads euro values, integers (as numbers or text), ignores unknown keys and allows rok_dana 0', () => {
@@ -242,6 +261,8 @@ describe('orderRow', () => {
     expect(r['Ukupno']).toBe(36.5);
     expect(r['Broj ponude']).toBe('');
     expect(r['Pokušaji']).toBe(0);
+    expect(r['Slanje kupcu']).toBe('');
+    expect(r['Pokušaji slanja']).toBe(0);
     expect(r['Ključ']).toBe("'key-1");
     expect(JSON.parse((r['Podaci'] as string).slice(1))).toEqual(order);
   });

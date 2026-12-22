@@ -19,7 +19,7 @@ export { onOpen, postaviTablicu, osvjeziCjenik, izveziKatalog, ponoviNeuspjele, 
 export { retryFailed } from './retry';
 
 export type SubmitResult =
-  | { ok: true; broj: number; ukupnoCenti: number; email: string }
+  | { ok: true; broj: number; ukupnoCenti: number; email: string; poslano?: boolean }
   | { ok: false; poruka: string; errors?: FieldError[] };
 
 const GENERIC =
@@ -61,7 +61,7 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   // Meta tags inside the HTML file are ignored by HtmlService, so the viewport is set here.
   return template
     .evaluate()
-    .setTitle('Pčelica Berta – narudžba')
+    .setTitle('ANTI-VITRIOL – narudžba')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -90,7 +90,15 @@ export function submitOrder(input: unknown): SubmitResult {
     if (typeof key !== 'string' || !KEY_PATTERN.test(key)) return { ok: false, poruka: GENERIC };
     kljuc = key;
     const earlier = findOrderByKey(kljuc);
-    if (earlier) return { ok: true, broj: earlier.broj, ukupnoCenti: earlier.ukupnoCenti, email: earlier.email };
+    if (earlier) {
+      return {
+        ok: true,
+        broj: earlier.broj,
+        ukupnoCenti: earlier.ukupnoCenti,
+        email: earlier.email,
+        poslano: earlier.status === STATUS.ponudaPoslana,
+      };
+    }
 
     products = getCatalogue();
     settings = getSettings();
@@ -105,7 +113,7 @@ export function submitOrder(input: unknown): SubmitResult {
   const q = makeQuote(products, settings, order.kolicine, order.nacinPlacanja);
 
   type Saved =
-    | { kind: 'existing'; broj: number; ukupnoCenti: number; email: string }
+    | { kind: 'existing'; broj: number; ukupnoCenti: number; email: string; poslano: boolean }
     | { kind: 'duplicate' }
     | { kind: 'new'; broj: number; hold: boolean };
   let saved: Saved | undefined;
@@ -116,7 +124,13 @@ export function submitOrder(input: unknown): SubmitResult {
       entered = true;
       const existing = findOrderByKey(kljuc);
       if (existing) {
-        saved = { kind: 'existing', broj: existing.broj, ukupnoCenti: existing.ukupnoCenti, email: existing.email };
+        saved = {
+          kind: 'existing',
+          broj: existing.broj,
+          ukupnoCenti: existing.ukupnoCenti,
+          email: existing.email,
+          poslano: existing.status === STATUS.ponudaPoslana,
+        };
         return;
       }
       if (isRecentDuplicate(order.email, order.telefon, kljuc)) {
@@ -155,7 +169,9 @@ export function submitOrder(input: unknown): SubmitResult {
   }
   const result = saved as Saved | undefined;
   if (!result) return { ok: false, poruka: GENERIC };
-  if (result.kind === 'existing') return { ok: true, broj: result.broj, ukupnoCenti: result.ukupnoCenti, email: result.email };
+  if (result.kind === 'existing') {
+    return { ok: true, broj: result.broj, ukupnoCenti: result.ukupnoCenti, email: result.email, poslano: result.poslano };
+  }
   if (result.kind === 'duplicate') return { ok: false, poruka: DUPLICATE };
   const { broj, hold } = result;
 
@@ -171,10 +187,11 @@ export function submitOrder(input: unknown): SubmitResult {
     } catch (error) {
       console.warn(`submitOrder: hold alert failed: ${errorText(error)}`);
     }
-    return { ok: true, broj, ukupnoCenti: q.ukupnoCenti, email: order.email };
+    return { ok: true, broj, ukupnoCenti: q.ukupnoCenti, email: order.email, poslano: false };
   }
 
-  createAndRecordOffer({ broj, order, q, products, settings, pokusaji: 0, retry: false });
+  const offer = createAndRecordOffer({ broj, order, q, products, settings, pokusaji: 0, retry: false });
+  const poslano = offer.kind === 'status' && offer.status === STATUS.ponudaPoslana;
 
-  return { ok: true, broj, ukupnoCenti: q.ukupnoCenti, email: order.email };
+  return { ok: true, broj, ukupnoCenti: q.ukupnoCenti, email: order.email, poslano };
 }

@@ -62,6 +62,7 @@ export function defaultSettingsRows(): unknown[][] {
     ['besplatna_dostava_od', 50, 'Iznos proizvoda u eurima od kojeg je dostava besplatna'],
     ['pouzece', 1, 'Naknada za plaćanje pouzećem u eurima'],
     ['rok_dana', 7, 'Rok valjanosti ponude u danima'],
+    ['slanje_ponuda', 'da', 'Šalje li skripta ponudu kupcu e-poštom (da/ne)'],
     ['tip_usluge', '', 'ID tipa usluge iz Sola (Usluge › Tipovi usluga)'],
     ['jed_mjera_usluga', 1, 'ID jedinice mjere u Solu za dostavu i pouzeće'],
     ['max_kolicina', 20, 'Najveća količina jednog proizvoda u narudžbi'],

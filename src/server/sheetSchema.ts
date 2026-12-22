@@ -48,13 +48,18 @@ export const ORDER_HEADERS = [
   'ID ponude',
   'Ključ',
   'Podaci',
+  'Slanje kupcu',
+  'Pokušaji slanja',
 ] as const;
 
 export const STATUS = {
   nova: 'Nova',
   ponudaIzradena: 'Ponuda izrađena',
+  ponudaPoslana: 'Ponuda poslana',
   cekaPonovniPokusaj: 'Čeka ponovni pokušaj',
   zadrzano: 'Zadržano',
   greska: 'Greška',
   provjeriUSolu: 'Provjeri u Solu',
 } as const;
+
+export const SLANJE = { ceka: 'Čeka', poslano: 'Poslano', nijePoslano: 'Nije poslano' } as const;
