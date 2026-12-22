@@ -1,3 +1,4 @@
+import { defaultDrzava } from '../shared/catalogue';
 import { validateOrder } from '../shared/validation';
 import type { PageData } from '../server/pageData';
 import { createView, renderUnavailable } from './render';
@@ -7,6 +8,7 @@ import {
   orderInput,
   parseQuantity,
   resetState,
+  setCountry,
   setField,
   setPayment,
   setQuantity,
@@ -42,7 +44,8 @@ function start(app: HTMLElement, head: HTMLElement, data: PageData): void {
   const settings = toSettings(data.postavke);
   const max = settings.maxKolicina;
   const newKey = (): string => makeKey((bytes) => crypto.getRandomValues(bytes));
-  let state = createState(newKey());
+  const pocetna = defaultDrzava(settings.drzave);
+  let state = createState(newKey(), pocetna);
   let sending = false;
 
   const view = createView(app, head, data.proizvodi, products, settings, {
@@ -56,6 +59,10 @@ function start(app: HTMLElement, head: HTMLElement, data: PageData): void {
     },
     onField(key, value) {
       state = setField(state, key, value);
+    },
+    onCountry(drzava) {
+      state = setCountry(state, drzava);
+      view.sync(state, false);
     },
     onPayment(nacin) {
       state = setPayment(state, nacin);
@@ -86,7 +93,7 @@ function start(app: HTMLElement, head: HTMLElement, data: PageData): void {
       });
     },
     onNewOrder() {
-      state = resetState(newKey);
+      state = resetState(newKey, pocetna);
       view.writeFields(state);
       view.sync(state, true);
       view.showForm();

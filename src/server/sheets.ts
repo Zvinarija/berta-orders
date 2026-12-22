@@ -1,7 +1,7 @@
 import type { Product } from '../shared/catalogue';
-import { orderRow, parseCatalogue, parseSettings, eurosToCents, textCell } from './sheetParse';
+import { orderRow, parseCatalogue, parseSettings, parseShipping, eurosToCents, textCell } from './sheetParse';
 import type { ServerSettings } from './sheetParse';
-import { ORDER_HEADERS, TAB_CATALOGUE, TAB_ORDERS, TAB_SETTINGS } from './sheetSchema';
+import { ORDER_HEADERS, TAB_CATALOGUE, TAB_ORDERS, TAB_SETTINGS, TAB_SHIPPING } from './sheetSchema';
 
 const CACHE_SECONDS = 600;
 const CATALOGUE_KEY = 'catalogue';
@@ -43,9 +43,11 @@ export function getCatalogue(): Product[] {
 
 export function getSettings(): ServerSettings {
   return readCached<ServerSettings>(SETTINGS_KEY, () => {
-    const { settings, errors } = parseSettings(sheet(TAB_SETTINGS).getDataRange().getValues());
+    const parsed = parseSettings(sheet(TAB_SETTINGS).getDataRange().getValues());
+    const shipping = parseShipping(sheet(TAB_SHIPPING).getDataRange().getValues());
+    const errors = [...parsed.errors, ...shipping.errors];
     if (errors.length > 0) throw new Error(errors.join(' '));
-    return settings;
+    return { ...parsed.settings, drzave: shipping.drzave };
   });
 }
 
@@ -123,6 +125,17 @@ export function updateOrder(broj: number, patch: OrderPatch): void {
   }
 }
 
+// The 'Ukupno s pouzećem' cell is empty for uplata, so the total is the sum of its parts. An emptied
+// Dostava or Pouzeće cell reads as 0: on an uplata row a 0 there looks safe to delete.
+function rowTotal(row: unknown[], cols: Map<string, number>): number | null {
+  const parts = ['Proizvodi', 'Dostava', 'Pouzeće'].map((h) => {
+    const v = row[col(cols, h)];
+    const empty = v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+    return h !== 'Proizvodi' && empty ? 0 : eurosToCents(v);
+  });
+  return parts.some((c) => c === null) ? null : parts.reduce<number>((sum, c) => sum + (c ?? 0), 0);
+}
+
 export function findOrderByKey(
   kljuc: string,
 ): { broj: number; status: string; ukupnoCenti: number; email: string } | null {
@@ -131,7 +144,7 @@ export function findOrderByKey(
   const row = rows.find((r) => String(r[kljucCol]) === kljuc);
   if (!row) return null;
   const broj = row[col(cols, 'Broj')];
-  const ukupno = eurosToCents(row[col(cols, 'Ukupno')]);
+  const ukupno = rowTotal(row, cols);
   if (typeof broj !== 'number' || ukupno === null) throw new Error('Narudžba s tim ključem ima neispravne podatke.');
   return {
     broj,
@@ -166,7 +179,7 @@ export function listOrderRows(): OrderRow[] {
       status: String(row[col(cols, 'Status')] ?? ''),
       vrijeme: vrijeme instanceof Date ? vrijeme : new Date(Number.NaN),
       podaci: String(row[col(cols, 'Podaci')] ?? ''),
-      ukupnoCenti: eurosToCents(row[col(cols, 'Ukupno')]) ?? 0,
+      ukupnoCenti: rowTotal(row, cols) ?? 0,
       pokusaji: typeof pokusaji === 'number' ? pokusaji : 0,
       slanje: String(row[col(cols, 'Slanje kupcu')] ?? '').trim(),
       pokusajiSlanja: typeof pokusajiSlanja === 'number' ? pokusajiSlanja : 0,
@@ -205,7 +218,7 @@ export function getMailJob(broj: number): MailJob | null {
     pokusajiSlanja: typeof pokusajiSlanja === 'number' ? pokusajiSlanja : 0,
     brojPonude: text('Broj ponude'),
     pdf: text('PDF'),
-    ukupnoCenti: eurosToCents(row[col(cols, 'Ukupno')]) ?? 0,
+    ukupnoCenti: rowTotal(row, cols) ?? 0,
     podaci: String(row[col(cols, 'Podaci')] ?? ''),
   };
 }

@@ -7,13 +7,14 @@ export interface PublicProduct {
   pakiranje: string;
   cijenaCenti: number;
   opis?: string;
+  upute?: string;
   slika?: string;
   trebaVrstu: boolean;
 }
 
 export interface PageData {
   proizvodi: PublicProduct[];
-  postavke: Pick<Settings, 'dostavaCenti' | 'besplatnaDostavaOdCenti' | 'pouzeceCenti' | 'maxKolicina'>;
+  postavke: Pick<Settings, 'drzave' | 'pouzeceCenti' | 'maxKolicina'>;
   token: string;
   greska?: boolean;
 }
@@ -31,14 +32,14 @@ export function buildPageData(products: Product[], settings: Settings, token: st
       trebaVrstu: p.trebaVrstu,
     };
     if (p.opis !== undefined) pub.opis = p.opis;
+    if (p.upute !== undefined) pub.upute = p.upute;
     if (p.slika !== undefined) pub.slika = p.slika;
     proizvodi.push(pub);
   }
   return {
     proizvodi,
     postavke: {
-      dostavaCenti: settings.dostavaCenti,
-      besplatnaDostavaOdCenti: settings.besplatnaDostavaOdCenti,
+      drzave: settings.drzave.map((d) => ({ ...d })),
       pouzeceCenti: settings.pouzeceCenti,
       maxKolicina: settings.maxKolicina,
     },

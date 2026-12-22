@@ -1,3 +1,4 @@
+import { HRVATSKA } from '../shared/catalogue';
 import type { NacinPlacanja, Product, Settings } from '../shared/catalogue';
 import { quote } from '../shared/pricing';
 import type { Quote } from '../shared/pricing';
@@ -8,6 +9,7 @@ export interface Fields {
   ulica: string;
   postanskiBroj: string;
   mjesto: string;
+  drzava: string;
   telefon: string;
   email: string;
   napomena: string;
@@ -24,7 +26,7 @@ export interface FormState {
 }
 
 export function emptyFields(): Fields {
-  return { ime: '', ulica: '', postanskiBroj: '', mjesto: '', telefon: '', email: '', napomena: '', vrstaMeda: '' };
+  return { ime: '', ulica: '', postanskiBroj: '', mjesto: '', drzava: '', telefon: '', email: '', napomena: '', vrstaMeda: '' };
 }
 
 // The key lets the server recognise a retry of the same order, so it is made once per page load and
@@ -35,12 +37,12 @@ export function makeKey(fill: (bytes: Uint8Array<ArrayBuffer>) => unknown): stri
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function createState(kljuc: string): FormState {
-  return { kolicine: {}, polja: emptyFields(), nacinPlacanja: null, kljuc };
+export function createState(kljuc: string, drzava: string): FormState {
+  return { kolicine: {}, polja: { ...emptyFields(), drzava }, nacinPlacanja: null, kljuc };
 }
 
-export function resetState(newKey: () => string): FormState {
-  return createState(newKey());
+export function resetState(newKey: () => string, drzava: string): FormState {
+  return createState(newKey(), drzava);
 }
 
 export function clampQuantity(n: number, max: number): number {
@@ -74,6 +76,13 @@ export function setField(state: FormState, key: FieldKey, value: string): FormSt
   return { ...state, polja: { ...state.polja, [key]: value } };
 }
 
+// Pouzeće is offered in Hrvatska only, so a choice made there is dropped when the country changes.
+export function setCountry(state: FormState, drzava: string): FormState {
+  const polja = { ...state.polja, drzava };
+  const nacinPlacanja = drzava !== HRVATSKA && state.nacinPlacanja === 'pouzece' ? null : state.nacinPlacanja;
+  return { ...state, polja, nacinPlacanja };
+}
+
 export function setPayment(state: FormState, nacinPlacanja: NacinPlacanja): FormState {
   return { ...state, nacinPlacanja };
 }
@@ -91,7 +100,7 @@ export function toSettings(postavke: PageData['postavke']): Settings {
 }
 
 export function quoteFor(state: FormState, products: Product[], settings: Settings): Quote {
-  return quote(products, settings, state.kolicine, state.nacinPlacanja);
+  return quote(products, settings, state.kolicine, state.nacinPlacanja, state.polja.drzava);
 }
 
 // The object handed to validateOrder: only what the form holds, nothing the visitor didn't see.
@@ -102,6 +111,7 @@ export function orderInput(state: FormState, products: Product[]): Record<string
     ulica: state.polja.ulica,
     postanskiBroj: state.polja.postanskiBroj,
     mjesto: state.polja.mjesto,
+    drzava: state.polja.drzava,
     telefon: state.polja.telefon,
     email: state.polja.email,
     nacinPlacanja: state.nacinPlacanja,

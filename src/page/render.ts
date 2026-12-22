@@ -1,3 +1,4 @@
+import { HRVATSKA } from '../shared/catalogue';
 import type { NacinPlacanja, Product, Settings } from '../shared/catalogue';
 import { formatEur } from '../shared/money';
 import type { Quote } from '../shared/pricing';
@@ -10,6 +11,7 @@ export interface Handlers {
   onStep(sifra: string, delta: number): void;
   onQuantityText(sifra: string, text: string, final: boolean): void;
   onField(key: FieldKey, value: string): void;
+  onCountry(drzava: string): void;
   onPayment(nacin: NacinPlacanja): void;
   onSubmit(): void;
   onNewOrder(): void;
@@ -70,6 +72,8 @@ function svg(path: string, size: number, stroke: string, width: string, viewBox:
 
 const CHEVRON_UP = 'M7 17l7-7 7 7';
 const CHEVRON_DOWN = 'M7 11l7 7 7-7';
+
+const NOT_ABROAD = 'Pouzeće je moguće samo za dostavu u Hrvatskoj.';
 
 const GENERIC_UNAVAILABLE = 'Narudžbe trenutno nisu dostupne. Pišite nam na WhatsApp ili Messenger.';
 
@@ -239,6 +243,16 @@ export function createView(
     return box;
   }
 
+  const infoIds = new Set<string>();
+
+  function infoId(sifra: string): string {
+    const base = `info-${sifra.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+    let id = base;
+    for (let n = 2; infoIds.has(id); n++) id = `${base}-${String(n)}`;
+    infoIds.add(id);
+    return id;
+  }
+
   function buildRow(p: PublicProduct): HTMLElement[] {
     const label = `${p.naziv} ${p.pakiranje}`;
     const detail = `${p.pakiranje} · ${formatEur(p.cijenaCenti)}${p.opis ? ` · ${p.opis}` : ''}`;
@@ -253,13 +267,25 @@ export function createView(
       'aria-label': `Količina: ${label}`,
       value: '0',
     });
-    const row = el(
-      'div',
-      { class: 'row' },
-      photo(p.slika),
-      el('div', { class: 'nm' }, el('b', {}, p.naziv), el('span', {}, detail)),
-      el('div', { class: 'st' }, minus, count, plus),
-    );
+    const name = el('div', { class: 'nm' }, el('b', {}, p.naziv), el('span', {}, detail));
+    let info: HTMLElement | null = null;
+    if (p.upute) {
+      const id = infoId(p.sifra);
+      const toggle = el(
+        'button',
+        { class: 'utog', type: 'button', 'aria-expanded': 'false', 'aria-controls': id, 'aria-label': `Upute za korištenje: ${label}` },
+        'Upute za korištenje',
+      );
+      info = el('div', { class: 'info', id, hidden: true }, el('div', {}, p.upute));
+      const panel = info;
+      toggle.addEventListener('click', () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+      name.append(toggle);
+    }
+    const row = el('div', { class: 'row' }, photo(p.slika), name, el('div', { class: 'st' }, minus, count, plus));
     minus.addEventListener('click', () => {
       clearError('stavke');
       handlers.onStep(p.sifra, -1);
@@ -301,7 +327,10 @@ export function createView(
       input.addEventListener('change', onVrsta);
     }
     rows.set(p.sifra, { product: p, row, sub, vrsta, minus, plus, count });
-    return sub ? [row, sub] : [row];
+    const out: HTMLElement[] = [row];
+    if (sub) out.push(sub);
+    if (info) out.push(info);
+    return out;
   }
 
   function visibleVrsta(): RowRefs | null {
@@ -346,6 +375,32 @@ export function createView(
     return wrap;
   }
 
+  let drzavaSelect: HTMLSelectElement | null = null;
+
+  function countryField(): HTMLElement {
+    const id = 'f-drzava';
+    const select = el(
+      'select',
+      { id, autocomplete: 'country-name' },
+      ...settings.drzave.map((d) => el('option', { value: d.naziv }, d.naziv)),
+    );
+    const wrap = el('div', { class: 'fld' }, el('label', { for: id }, 'Država'), select);
+    select.addEventListener('change', () => {
+      clearError('drzava');
+      clearError('nacinPlacanja');
+      clearError('postanskiBroj');
+      handlers.onCountry(select.value);
+    });
+    drzavaSelect = select;
+    targets.set('drzava', {
+      set: (message) => {
+        setControlError(wrap, select, select, `${id}-e`, null, message);
+      },
+      focusTarget: () => select,
+    });
+    return wrap;
+  }
+
   function noteField(): HTMLElement {
     const id = 'f-napomena';
     const area = el('textarea', { id, rows: '3', autocomplete: 'off' });
@@ -366,20 +421,20 @@ export function createView(
     return wrap;
   }
 
+  const pouzeceText =
+    settings.pouzeceCenti > 0 ? `Plaćate dostavljaču, +${formatEur(settings.pouzeceCenti)}.` : 'Plaćate dostavljaču.';
   const radios = new Map<NacinPlacanja, HTMLInputElement>();
+  let pouzeceNote: HTMLElement | null = null;
 
   function paymentField(): HTMLElement {
     const legend = el('legend', {}, 'Način plaćanja');
     const set = el('fieldset', { class: 'fld' }, legend);
     for (const option of PAYMENT) {
       const input = el('input', { type: 'radio', name: 'nacinPlacanja', value: option.value });
-      const small =
-        option.value === 'uplata'
-          ? 'Barkod za plaćanje je na ponudi.'
-          : settings.pouzeceCenti > 0
-            ? `Plaćate dostavljaču, +${formatEur(settings.pouzeceCenti)}.`
-            : 'Plaćate dostavljaču.';
-      const card = el('label', { class: 'pay' }, input, el('span', {}, el('b', {}, option.title), el('small', {}, small)));
+      const small = option.value === 'uplata' ? 'Barkod za plaćanje je na ponudi.' : pouzeceText;
+      const note = el('small', {}, small);
+      if (option.value === 'pouzece') pouzeceNote = note;
+      const card = el('label', { class: 'pay' }, input, el('span', {}, el('b', {}, option.title), note));
       input.addEventListener('change', () => {
         clearError('nacinPlacanja');
         handlers.onPayment(option.value);
@@ -422,7 +477,9 @@ export function createView(
   const sheetSummary = createSummary(false);
   const sendButton = el('button', { class: 'btn', type: 'submit', disabled: true }, 'Pošalji narudžbu');
 
-  const g2 = el('div', { class: 'g2' }, ...FIELDS.map(textField));
+  const fields = FIELDS.map(textField);
+  fields.splice(FIELDS.findIndex((f) => f.key === 'mjesto') + 1, 0, countryField());
+  const g2 = el('div', { class: 'g2' }, ...fields);
   const main = el(
     'div',
     { class: 'main' },
@@ -581,6 +638,17 @@ export function createView(
         input.checked = state.nacinPlacanja === value;
         input.parentElement?.classList.toggle('on', input.checked);
       }
+      const home = state.polja.drzava === HRVATSKA;
+      if (drzavaSelect) drzavaSelect.value = state.polja.drzava;
+      const postal = fieldInputs.get('postanskiBroj');
+      if (home) postal?.setAttribute('inputmode', 'numeric');
+      else postal?.removeAttribute('inputmode');
+      const pouzece = radios.get('pouzece');
+      if (pouzece) {
+        pouzece.disabled = !home;
+        pouzece.parentElement?.classList.toggle('off', !home);
+      }
+      if (pouzeceNote) pouzeceNote.textContent = home ? pouzeceText : NOT_ABROAD;
       const q = quoteFor(state, products, settings);
       inlineSummary.update(q);
       sheetSummary.update(q);
@@ -592,6 +660,7 @@ export function createView(
     writeFields(state) {
       for (const r of rows.values()) if (r.vrsta) r.vrsta.value = state.polja.vrstaMeda;
       for (const [key, input] of fieldInputs) input.value = state.polja[key];
+      if (drzavaSelect) drzavaSelect.value = state.polja.drzava;
     },
 
     showErrors(errors) {

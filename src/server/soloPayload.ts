@@ -1,4 +1,4 @@
-import { MAX_SOLO_STAVKI } from '../shared/catalogue';
+import { HRVATSKA, MAX_SOLO_STAVKI } from '../shared/catalogue';
 import type { Product, Settings } from '../shared/catalogue';
 import { formatAmount } from '../shared/money';
 import type { Quote } from '../shared/pricing';
@@ -74,7 +74,8 @@ export function buildOfferPayload(
   add('tip_usluge', settings.tipUsluge);
   add('tip_kupca', 1);
   add('kupac_naziv', order.ime);
-  add('kupac_adresa', `${order.ulica}, ${order.postanskiBroj} ${order.mjesto}`);
+  const adresa = `${order.ulica}, ${order.postanskiBroj} ${order.mjesto}`;
+  add('kupac_adresa', order.drzava === HRVATSKA ? adresa : `${adresa}, ${order.drzava}`);
 
   let i = 0;
   const addLine = (opis: string, jedMjera: number, cijenaCenti: number, kolicina: number): void => {

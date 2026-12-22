@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { lineLabel, quote } from '../src/shared/pricing';
+import { defaultDrzava } from '../src/shared/catalogue';
+import type { Drzava, Settings } from '../src/shared/catalogue';
 import { PRODUCTS, SETTINGS } from './fixtures';
 
-const q = (kolicine: Record<string, number>, placanje: 'uplata' | 'pouzece' | null = 'uplata') =>
-  quote(PRODUCTS, SETTINGS, kolicine, placanje);
+const q = (kolicine: Record<string, number>, placanje: 'uplata' | 'pouzece' | null = 'uplata', drzava = 'Hrvatska') =>
+  quote(PRODUCTS, SETTINGS, kolicine, placanje, drzava);
+
+const withCountry = (extra: Partial<Drzava>): Settings => ({
+  ...SETTINGS,
+  drzave: [{ ...SETTINGS.drzave[0]!, ...extra }],
+});
+
+const ABROAD: Settings = {
+  ...SETTINGS,
+  drzave: [
+    ...SETTINGS.drzave,
+    { naziv: 'Slovenija', dostavaCenti: 900, besplatnaDostavaOdCenti: 8000 },
+    { naziv: 'Njemačka', dostavaCenti: 1500, besplatnaDostavaOdCenti: null },
+  ],
+};
+const abroad = (kolicine: Record<string, number>, drzava: string, placanje: 'uplata' | 'pouzece' | null = 'uplata') =>
+  quote(PRODUCTS, ABROAD, kolicine, placanje, drzava);
 
 describe('quote', () => {
   it('is all zero for an empty cart', () => {
@@ -47,7 +65,7 @@ describe('quote', () => {
   });
 
   it('charges delivery one cent below the threshold', () => {
-    const r = quote(PRODUCTS, { ...SETTINGS, besplatnaDostavaOdCenti: 5001 }, { M04: 5 }, 'uplata');
+    const r = quote(PRODUCTS, withCountry({ besplatnaDostavaOdCenti: 5001 }), { M04: 5 }, 'uplata', 'Hrvatska');
     expect(r.dostavaCenti).toBe(500);
     expect(r.doBesplatneCenti).toBe(1);
   });
@@ -75,12 +93,12 @@ describe('quote', () => {
 
   it('ignores inactive products', () => {
     const inactive = PRODUCTS.map((p) => (p.sifra === 'M01' ? { ...p, aktivno: false } : p));
-    expect(quote(inactive, SETTINGS, { M01: 2 }, 'uplata').stavke).toEqual([]);
+    expect(quote(inactive, SETTINGS, { M01: 2 }, 'uplata', 'Hrvatska').stavke).toEqual([]);
   });
 
   it('treats a cart with only a free product as having products', () => {
     const free = PRODUCTS.map((p) => (p.sifra === 'M01' ? { ...p, cijenaCenti: 0 } : p));
-    const r = quote(free, SETTINGS, { M01: 1 }, 'pouzece');
+    const r = quote(free, SETTINGS, { M01: 1 }, 'pouzece', 'Hrvatska');
     expect(r.stavke).toHaveLength(1);
     expect(r.dostavaCenti).toBe(500);
     expect(r.pouzeceCenti).toBe(100);
@@ -105,8 +123,63 @@ describe('quote', () => {
   });
 });
 
+describe('quote per country', () => {
+  it('charges each country its own delivery price', () => {
+    expect(abroad({ M01: 1 }, 'Hrvatska').dostavaCenti).toBe(500);
+    expect(abroad({ M01: 1 }, 'Slovenija').dostavaCenti).toBe(900);
+    expect(abroad({ M01: 1 }, 'Njemačka').dostavaCenti).toBe(1500);
+  });
+
+  it('makes delivery free from each country\'s own threshold', () => {
+    const hr = abroad({ M04: 5 }, 'Hrvatska');
+    expect(hr.besplatnaDostava).toBe(true);
+    const si = abroad({ M04: 5 }, 'Slovenija');
+    expect(si.besplatnaDostava).toBe(false);
+    expect(si.dostavaCenti).toBe(900);
+    expect(si.doBesplatneCenti).toBe(3000);
+    expect(abroad({ M04: 8 }, 'Slovenija').besplatnaDostava).toBe(true);
+  });
+
+  it('never makes delivery free without a threshold', () => {
+    const r = abroad({ P03: 3 }, 'Njemačka');
+    expect(r.proizvodiCenti).toBe(22500);
+    expect(r.besplatnaDostava).toBe(false);
+    expect(r.dostavaCenti).toBe(1500);
+    expect(r.doBesplatneCenti).toBe(0);
+  });
+
+  it('charges the cash-on-delivery fee in Hrvatska only', () => {
+    expect(abroad({ M01: 1 }, 'Hrvatska', 'pouzece').pouzeceCenti).toBe(100);
+    expect(abroad({ M01: 1 }, 'Slovenija', 'pouzece').pouzeceCenti).toBe(0);
+  });
+
+  it('gives no delivery for an unknown country', () => {
+    const r = abroad({ M01: 1 }, 'Atlantida', 'pouzece');
+    expect(r.dostavaCenti).toBe(0);
+    expect(r.besplatnaDostava).toBe(false);
+    expect(r.doBesplatneCenti).toBe(0);
+    expect(r.pouzeceCenti).toBe(0);
+  });
+});
+
 describe('lineLabel', () => {
   it('joins name and pack', () => {
     expect(lineLabel(PRODUCTS[0]!)).toBe('Bagremov med 900 g');
+  });
+});
+
+describe('defaultDrzava', () => {
+  const d = (naziv: string): Drzava => ({ naziv, dostavaCenti: 500, besplatnaDostavaOdCenti: null });
+
+  it('prefers Hrvatska wherever it is in the list', () => {
+    expect(defaultDrzava([d('Slovenija'), d('Hrvatska')])).toBe('Hrvatska');
+  });
+
+  it('falls back to the first country without Hrvatska', () => {
+    expect(defaultDrzava([d('Slovenija'), d('Austrija')])).toBe('Slovenija');
+  });
+
+  it('is empty for no countries', () => {
+    expect(defaultDrzava([])).toBe('');
   });
 });

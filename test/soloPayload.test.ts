@@ -14,6 +14,7 @@ function order(extra: Partial<Order> = {}): Order {
     ulica: 'Ilica 10',
     postanskiBroj: '10000',
     mjesto: 'Zagreb',
+    drzava: 'Hrvatska',
     telefon: '091 234 5678',
     email: 'lucija@example.com',
     nacinPlacanja: 'uplata',
@@ -22,11 +23,23 @@ function order(extra: Partial<Order> = {}): Order {
 }
 
 function build(o: Order, placanje: NacinPlacanja = o.nacinPlacanja, c = ctx): URLSearchParams {
-  const q = quote(PRODUCTS, SETTINGS, o.kolicine, placanje);
+  const q = quote(PRODUCTS, SETTINGS, o.kolicine, placanje, o.drzava);
   return new URLSearchParams(buildOfferPayload(o, q, PRODUCTS, SETTINGS, 'secret-token', c));
 }
 
 describe('buildOfferPayload', () => {
+  it('writes the address without the country for Hrvatska', () => {
+    expect(build(order()).get('kupac_adresa')).toBe('Ilica 10, 10000 Zagreb');
+  });
+
+  it('appends the country to an address abroad', () => {
+    const settings = { ...SETTINGS, drzave: [...SETTINGS.drzave, { naziv: 'Slovenija', dostavaCenti: 900, besplatnaDostavaOdCenti: null }] };
+    const o = order({ drzava: 'Slovenija', postanskiBroj: '1000', mjesto: 'Ljubljana' });
+    const q = quote(PRODUCTS, settings, o.kolicine, 'uplata', 'Slovenija');
+    const params = new URLSearchParams(buildOfferPayload(o, q, PRODUCTS, settings, 't', ctx));
+    expect(params.get('kupac_adresa')).toBe('Ilica 10, 1000 Ljubljana, Slovenija');
+  });
+
   it('builds the customer block and numbered lines', () => {
     const p = build(order());
     expect(p.get('token')).toBe('secret-token');
@@ -50,7 +63,7 @@ describe('buildOfferPayload', () => {
   it('emits the keys of a product line in order', () => {
     const body = buildOfferPayload(
       order({ kolicine: { M01: 2 } }),
-      quote(PRODUCTS, SETTINGS, { M01: 2 }, 'uplata'),
+      quote(PRODUCTS, SETTINGS, { M01: 2 }, 'uplata', 'Hrvatska'),
       PRODUCTS,
       SETTINGS,
       't',
@@ -80,7 +93,7 @@ describe('buildOfferPayload', () => {
   it('emits keys in the documented order', () => {
     const body = buildOfferPayload(
       order({ kolicine: { M01: 1 } }),
-      quote(PRODUCTS, SETTINGS, { M01: 1 }, 'uplata'),
+      quote(PRODUCTS, SETTINGS, { M01: 1 }, 'uplata', 'Hrvatska'),
       PRODUCTS,
       SETTINGS,
       't',
@@ -171,7 +184,7 @@ describe('buildOfferPayload', () => {
   it('percent-encodes every value', () => {
     const body = buildOfferPayload(
       order({ ime: 'A&B=C', kolicine: { M01: 1 } }),
-      quote(PRODUCTS, SETTINGS, { M01: 1 }, 'uplata'),
+      quote(PRODUCTS, SETTINGS, { M01: 1 }, 'uplata', 'Hrvatska'),
       PRODUCTS,
       SETTINGS,
       't',
@@ -183,7 +196,7 @@ describe('buildOfferPayload', () => {
   it('does not throw on lone surrogates and encodes them as U+FFFD', () => {
     const body = buildOfferPayload(
       order({ ime: 'A\ud800B', napomena: 'x\ud800y' }),
-      quote(PRODUCTS, SETTINGS, { M01: 2, M03: 1 }, 'uplata'),
+      quote(PRODUCTS, SETTINGS, { M01: 2, M03: 1 }, 'uplata', 'Hrvatska'),
       PRODUCTS,
       SETTINGS,
       't',
@@ -216,29 +229,29 @@ describe('buildOfferPayload', () => {
 
   it('throws when the quote and the payment method disagree', () => {
     const o = order({ nacinPlacanja: 'pouzece' });
-    const q = quote(PRODUCTS, SETTINGS, o.kolicine, 'uplata');
+    const q = quote(PRODUCTS, SETTINGS, o.kolicine, 'uplata', 'Hrvatska');
     expect(() => buildOfferPayload(o, q, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/payment method/);
     const o2 = order({ nacinPlacanja: 'uplata' });
-    const q2 = quote(PRODUCTS, SETTINGS, o2.kolicine, 'pouzece');
+    const q2 = quote(PRODUCTS, SETTINGS, o2.kolicine, 'pouzece', 'Hrvatska');
     expect(() => buildOfferPayload(o2, q2, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/payment method/);
   });
 
   it('throws when the quote lines differ from the ordered quantities', () => {
-    const q = quote(PRODUCTS, SETTINGS, { M01: 2, M03: 1 }, 'uplata');
+    const q = quote(PRODUCTS, SETTINGS, { M01: 2, M03: 1 }, 'uplata', 'Hrvatska');
     expect(() => buildOfferPayload(order({ kolicine: { M01: 3, M03: 1 } }), q, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/ordered quantities/);
     expect(() => buildOfferPayload(order({ kolicine: { M01: 2 } }), q, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/ordered quantities/);
     expect(() => buildOfferPayload(order({ kolicine: { M01: 2, M02: 1 } }), q, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/ordered quantities/);
   });
 
   it('throws without product lines', () => {
-    const q = quote(PRODUCTS, SETTINGS, {}, 'uplata');
+    const q = quote(PRODUCTS, SETTINGS, {}, 'uplata', 'Hrvatska');
     expect(() => buildOfferPayload(order({ kolicine: {} }), q, PRODUCTS, SETTINGS, 't', ctx)).toThrow(/no product lines/);
   });
 
   it('throws when the lines exceed the Solo limit', () => {
     const many = Array.from({ length: 36 }, (_, i) => ({ ...PRODUCTS[0]!, sifra: `T${String(i)}`, cijenaCenti: 10 }));
     const kolicine = Object.fromEntries(many.map((p) => [p.sifra, 1]));
-    const q = quote(many, SETTINGS, kolicine, 'uplata');
+    const q = quote(many, SETTINGS, kolicine, 'uplata', 'Hrvatska');
     expect(() => buildOfferPayload(order({ kolicine }), q, many, SETTINGS, 't', ctx)).toThrow(/too many lines/);
   });
 });

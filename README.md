@@ -3,6 +3,8 @@
 An order page for a honey shop and a script that creates Solo offers from the orders. Both run as a
 Google Apps Script project in the seller's Google account, bound to the order spreadsheet.
 
+The shop owner's guide (Croatian) is [VODIC.md](VODIC.md).
+
 ## Requirements
 
 - Node 22 or newer
@@ -48,20 +50,35 @@ npm run push
 Then:
 
 1. Open the spreadsheet and reload it, so the menu "Narudžbe" appears.
-2. Narudžbe › Postavi tablicu, and authorize the scopes. It creates the tabs `Cjenik`, `Postavke` and
-   `Narudžbe`, fills an empty `Cjenik` and `Postavke` with the defaults and asks for three values: the
+2. Narudžbe › Postavi tablicu, and authorize the scopes. It creates the tabs `Cjenik`, `Postavke`,
+   `Dostava` and `Narudžbe`, fills an empty `Cjenik`, `Postavke` and `Dostava` with the defaults and asks for three values: the
    Solo API token (kept in Script Properties only), `tip_usluge` (the service type ID from Solo) and
    `email_obavijesti` (where error alerts go). It is safe to run again; it never overwrites data.
 3. Narudžbe › Uključi automatske ponude, which starts the 15-minute retry trigger.
 4. Deploy > New deployment > Web app, Execute as "Me", Who has access "Anyone".
-5. Note the deployment ID.
+5. Note the deployment ID and save it in `deployment-id.txt` (see "Update the live page").
 6. Open the `/exec` URL in a private window.
 
 ## Daily use
 
-Changes to `Cjenik` or `Postavke` reach the page after at most 10 minutes; Narudžbe › Osvježi cjenik na
+Changes to `Cjenik`, `Postavke` or `Dostava` reach the page after at most 10 minutes; Narudžbe › Osvježi cjenik na
 stranici applies them at once and lists errors in the sheet. Narudžbe › Izvezi katalog za Solo gives the
 active products as a CSV for Solo's Import/export usluga (paid plan).
+
+`Dostava` has one row per country: `Cijena dostave`, `Besplatna dostava od` (empty means never free) and
+`Aktivno`. Pouzeće is offered only for Hrvatska. Customers choose from the active countries.
+
+The `Cjenik` column `Upute za korištenje` holds text shown under the product on the page. Line breaks are
+kept; the limit is 3000 characters.
+
+The `Cjenik` column `Slika` takes an image address. Google Drive share links (file links, `open?id=`, `uc?id=`,
+`drive.usercontent.google.com/download?id=`) are converted to `https://drive.google.com/thumbnail?id=<ID>&sz=w400`,
+keeping a `resourcekey`; other https image addresses are kept.
+The file must be shared as "Anyone with the link"; the page shows a grey square when the image fails to load.
+`thumbnail` is not a documented Google endpoint; if it stops working, change `imageUrl` in
+`src/server/sheetParse.ts`.
+
+In `Narudžbe`, `Ukupno s pouzećem` holds the full amount the courier collects and is empty for uplata.
 
 The `Status` column of `Narudžbe`:
 
@@ -84,22 +101,41 @@ An alert e-mail goes to `email_obavijesti` for every row that needs attention.
 ## Update the live page
 
 ```sh
-DEPLOYMENT_ID=<id> npm run deploy
+npm run deploy
 ```
 
-When `ORDER_HEADERS` or the settings change, run `npm run push`, then Narudžbe › Postavi tablicu, then
-`DEPLOYMENT_ID=<id> npm run deploy`, because a push changes the trigger's code at once.
-
 This pushes the build and moves the existing deployment to a new version. A new deployment would
-change the URL that customers have. A change to `oauthScopes` in `appsscript.json` has to be
-authorized before deploying: run `npm run push`, run any function in the editor and authorize, then
-`DEPLOYMENT_ID=<id> npm run deploy`.
+change the URL that customers have. The deployment ID comes from, in order: `npm run deploy -- <id>`, the
+`DEPLOYMENT_ID` environment variable, or the first non-empty line of `deployment-id.txt` in the project root
+(git-ignored). `npm run deploy -- --dry-run` prints the two commands without running them. The npm scripts
+run in Windows `cmd` too.
+
+A change to `oauthScopes` in `appsscript.json` has to be authorized before deploying: run `npm run push`, run
+any function in the editor and authorize, then `npm run deploy`.
+
+When `ORDER_HEADERS` or the settings change, run `npm run push`, then Narudžbe › Postavi tablicu, then
+`npm run deploy`, because a push changes the trigger's code at once. Until Postavi tablicu
+has run, the `Dostava` tab may be missing and the cached settings (10 minutes) lack the countries, so the page
+and the retry trigger fail.
+
+When the layout of `Narudžbe` changes:
+
+1. Before `npm run push`, finish the rows still waiting in the old tab (Narudžbe › Ponovi neuspjele, and
+   offers still to be sent). After the push the script cannot read the old tab, and it reads only `Narudžbe`.
+2. `npm run push`.
+3. Rename the old tab, for example to `Narudžbe staro`; Postavi tablicu refuses to run on the old layout.
+4. Narudžbe › Postavi tablicu, then `npm run deploy`.
+5. Delete the unused `Postavke` keys `dostava` and `besplatna_dostava_od`.
+
+Order numbers in the new tab start again at 1.
 
 ## Layout
 
 ```
 appsscript.json     Apps Script manifest (time zone, web app access, OAuth scopes)
 build.mjs           esbuild build into dist/
+scripts/deploy.mjs  push and update-deployment, works in Windows cmd
+VODIC.md            owner's guide (Croatian)
 src/server/         server code, plus exportDialog.html (the CSV dialog, copied to dist); exports listed in SERVER_GLOBALS in build.mjs become top-level functions
 src/page/           the order page: HTML shell, TypeScript, CSS
 src/shared/         pure code used by the page and the server: money, catalogue, pricing, validation

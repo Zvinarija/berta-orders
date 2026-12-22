@@ -1,15 +1,15 @@
 import { formSecret } from './formSecret';
 import { runRetries } from './retry';
-import { CJENIK_HEADERS, POSTAVKE_HEADERS, defaultSettingsRows, seedCatalogueRows } from './seed';
-import { ORDER_HEADERS, TAB_CATALOGUE, TAB_ORDERS, TAB_SETTINGS } from './sheetSchema';
+import { CJENIK_HEADERS, DOSTAVA_HEADERS, POSTAVKE_HEADERS, defaultSettingsRows, defaultShippingRows, seedCatalogueRows } from './seed';
+import { ORDER_HEADERS, TAB_CATALOGUE, TAB_ORDERS, TAB_SETTINGS, TAB_SHIPPING } from './sheetSchema';
 import { clearCache } from './sheets';
-import { parseCatalogue, parseSettings } from './sheetParse';
+import { parseCatalogue, parseSettings, parseShipping } from './sheetParse';
 import { soloCatalogueCsv } from './soloCsv';
 
 const SOLO_TOKEN = 'SOLO_TOKEN';
 const OWNER_EMAIL = 'OWNER_EMAIL';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const AMOUNT_COLUMNS = ['Proizvodi', 'Dostava', 'Pouzeće', 'Ukupno'];
+const AMOUNT_COLUMNS = ['Proizvodi', 'Dostava', 'Pouzeće', 'Ukupno s pouzećem'];
 
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
 
@@ -85,6 +85,17 @@ function setupCatalogue(report: string[]): void {
   report.push(`Cjenik: upisano ${String(rows.length)} proizvoda.`);
 }
 
+function setupShipping(report: string[]): void {
+  const { sheet, cols } = ensureTab(TAB_SHIPPING, DOSTAVA_HEADERS, report);
+  if (sheet.getLastRow() > 1) return;
+  const rows = defaultShippingRows();
+  placeRows(sheet, cols, DOSTAVA_HEADERS, rows, 2);
+  const checkbox = SpreadsheetApp.newDataValidation().requireCheckbox().build();
+  sheet.getRange(2, cols.get('Aktivno') ?? 1, rows.length, 1).setDataValidation(checkbox);
+  for (const h of ['Cijena dostave', 'Besplatna dostava od']) sheet.getRange(2, cols.get(h) ?? 1, rows.length, 1).setNumberFormat('0.00');
+  report.push('Dostava: upisana Hrvatska.');
+}
+
 function setupSettings(report: string[]): void {
   const { sheet, cols } = ensureTab(TAB_SETTINGS, POSTAVKE_HEADERS, report);
   const keyCol = cols.get('Ključ') ?? 1;
@@ -96,6 +107,16 @@ function setupSettings(report: string[]): void {
   const start = sheet.getLastRow() + 1;
   placeRows(sheet, cols, POSTAVKE_HEADERS, missing, start);
   report.push(`Postavke: dodano ${String(missing.length)} postavki.`);
+}
+
+// Runs before any other setup step, so a refused run leaves the spreadsheet untouched.
+function refuseOldOrdersLayout(): void {
+  const existing = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB_ORDERS);
+  if (!existing || existing.getLastColumn() === 0) return;
+  const head = existing.getRange(1, 1, 1, existing.getLastColumn()).getValues()[0] ?? [];
+  if (head.some((h) => typeof h === 'string' && h.trim() === 'Adresa')) {
+    throw new Error('Tab Narudžbe ima stari raspored. Preimenujte ga (npr. Narudžbe staro) i pokrenite Postavi tablicu ponovno.');
+  }
 }
 
 function setupOrders(report: string[]): void {
@@ -189,8 +210,10 @@ export function postaviTablicu(): void {
   guarded(() => {
     const report: string[] = [];
     const missing: string[] = [];
+    refuseOldOrdersLayout();
     setupCatalogue(report);
     setupSettings(report);
+    setupShipping(report);
     setupOrders(report);
     askToken(report, missing);
     askServiceType(report, missing);
@@ -215,7 +238,14 @@ export function osvjeziCjenik(): void {
     clearCache();
     const catalogue = parseCatalogue(readSheet(TAB_CATALOGUE));
     const settings = parseSettings(readSheet(TAB_SETTINGS));
-    const lines = [`Cjenik je učitan: ${String(catalogue.products.length)} proizvoda.`, ...catalogue.errors, ...settings.errors];
+    const shipping = parseShipping(readSheet(TAB_SHIPPING));
+    const lines = [
+      `Cjenik je učitan: ${String(catalogue.products.length)} proizvoda.`,
+      `Države za dostavu: ${String(shipping.drzave.length)}.`,
+      ...catalogue.errors,
+      ...settings.errors,
+      ...shipping.errors,
+    ];
     const ui = SpreadsheetApp.getUi();
     ui.alert('Osvježi cjenik', lines.join('\n'), ui.ButtonSet.OK);
   });

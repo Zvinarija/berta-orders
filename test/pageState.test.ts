@@ -10,6 +10,7 @@ import {
   quantityOf,
   quoteFor,
   resetState,
+  setCountry,
   setField,
   setPayment,
   setQuantity,
@@ -24,7 +25,7 @@ const MAX = SETTINGS.maxKolicina;
 const data = buildPageData(PRODUCTS, SETTINGS, 't');
 const products = toProducts(data.proizvodi);
 const settings = toSettings(data.postavke);
-const fresh = () => createState('k'.repeat(32));
+const fresh = () => createState('k'.repeat(32), 'Hrvatska');
 
 describe('quantities', () => {
   it('steps up and down', () => {
@@ -79,12 +80,34 @@ describe('Vrsta meda field', () => {
   });
 });
 
+describe('country', () => {
+  it('is set by createState and included in the order input', () => {
+    const s = createState('k', 'Slovenija');
+    expect(s.polja.drzava).toBe('Slovenija');
+    expect(orderInput(s, products)).toHaveProperty('drzava', 'Slovenija');
+  });
+
+  it('drops cash on delivery when going abroad', () => {
+    const s = setCountry(setPayment(fresh(), 'pouzece'), 'Slovenija');
+    expect(s.polja.drzava).toBe('Slovenija');
+    expect(s.nacinPlacanja).toBeNull();
+  });
+
+  it('keeps bank transfer when going abroad', () => {
+    expect(setCountry(setPayment(fresh(), 'uplata'), 'Slovenija').nacinPlacanja).toBe('uplata');
+  });
+
+  it('keeps cash on delivery while staying in Hrvatska', () => {
+    expect(setCountry(setPayment(fresh(), 'pouzece'), 'Hrvatska').nacinPlacanja).toBe('pouzece');
+  });
+});
+
 describe('quote', () => {
   it('matches the shared quote after changes', () => {
     let s = step(step(fresh(), 'M01', 2, MAX), 'X03', 1, MAX);
-    expect(quoteFor(s, products, settings)).toEqual(quote(products, settings, { M01: 2, X03: 1 }, null));
+    expect(quoteFor(s, products, settings)).toEqual(quote(products, settings, { M01: 2, X03: 1 }, null, 'Hrvatska'));
     s = setPayment(s, 'pouzece');
-    expect(quoteFor(s, products, settings)).toEqual(quote(products, settings, { M01: 2, X03: 1 }, 'pouzece'));
+    expect(quoteFor(s, products, settings)).toEqual(quote(products, settings, { M01: 2, X03: 1 }, 'pouzece', 'Hrvatska'));
     expect(quoteFor(s, products, settings).pouzeceCenti).toBe(SETTINGS.pouzeceCenti);
   });
 });
@@ -102,9 +125,9 @@ describe('keys and reset', () => {
   it('reset clears everything and uses a new key each time', () => {
     let n = 0;
     const newKey = () => `key${String(++n)}`;
-    const first = resetState(newKey);
+    const first = resetState(newKey, 'Hrvatska');
     expect(first).toEqual({ ...fresh(), kljuc: 'key1' });
-    expect(resetState(newKey).kljuc).toBe('key2');
+    expect(resetState(newKey, 'Hrvatska').kljuc).toBe('key2');
   });
 });
 

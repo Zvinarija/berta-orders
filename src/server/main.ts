@@ -1,6 +1,6 @@
 import type { Product } from '../shared/catalogue';
 import { quote as makeQuote } from '../shared/pricing';
-import { validateOrder } from '../shared/validation';
+import { validateOrder, withDefaultCountry } from '../shared/validation';
 import type { FieldError } from '../shared/validation';
 import { issueToken, verifyToken } from './formToken';
 import { formSecret } from './formSecret';
@@ -43,7 +43,7 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   } catch (error) {
     data = {
       proizvodi: [],
-      postavke: { dostavaCenti: 0, besplatnaDostavaOdCenti: 0, pouzeceCenti: 0, maxKolicina: 0 },
+      postavke: { drzave: [], pouzeceCenti: 0, maxKolicina: 0 },
       token: '',
       greska: true,
     };
@@ -107,10 +107,10 @@ export function submitOrder(input: unknown): SubmitResult {
     return { ok: false, poruka: GENERIC };
   }
 
-  const checked = validateOrder(input, products, settings);
+  const checked = validateOrder(withDefaultCountry(input), products, settings);
   if (!checked.ok) return { ok: false, poruka: 'Provjerite označena polja.', errors: checked.errors };
   const order = checked.order;
-  const q = makeQuote(products, settings, order.kolicine, order.nacinPlacanja);
+  const q = makeQuote(products, settings, order.kolicine, order.nacinPlacanja, order.drzava);
 
   type Saved =
     | { kind: 'existing'; broj: number; ukupnoCenti: number; email: string; poslano: boolean }

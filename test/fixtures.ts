@@ -25,7 +25,9 @@ export const PRODUCTS: Product[] = [
   p('M06', MED, 'Livadni med', '900 g', 1100),
   p('M07', MED, 'Med od repice', '900 g', 950),
   p('M08', MED, 'Med u tubi', '350 g', 550, { trebaVrstu: true }),
-  p('X01', IMUNO, 'Imunobomba', '265 g', 950),
+  p('X01', IMUNO, 'Imunobomba', '265 g', 950, {
+    upute: 'Primjer: Odrasli 1 žličica ujutro natašte, djeca od 3 godine pola žličice.\nNe zagrijavati iznad 40 °C.\n\nČuvati na suhom i tamnom mjestu.',
+  }),
   p('X02', IMUNO, 'Imunobomba', '450 g', 1500),
   p('X03', IMUNO, 'Imunobomba', '900 g', 2550),
   p('X04', IMUNO, 'Đumbirko', '265 g', 800),
@@ -37,8 +39,12 @@ export const PRODUCTS: Product[] = [
   p('P01', OSTALO, 'Pelud', '200 g', 600),
   p('P02', OSTALO, 'Perga', '25 g', 2500),
   p('P03', OSTALO, 'Perga', '80 g', 7500),
-  p('P04', OSTALO, 'Matična mliječ', '10 g', 2150),
-  p('P05', OSTALO, 'Propolis kapi', '10 ml', 450),
+  p('P04', OSTALO, 'Matična mliječ', '10 g', 2150, {
+    upute: 'Primjer: Pola žličice ispod jezika ujutro natašte.\n\nČuvati u hladnjaku.',
+  }),
+  p('P05', OSTALO, 'Propolis kapi', '10 ml', 450, {
+    upute: 'Primjer: 10–15 kapi na žličicu meda ili u malo vode, dva puta dnevno.\nNije za djecu mlađu od 3 godine.',
+  }),
   p('P06', OSTALO, 'Propolis kapi', '20 ml', 650),
   p('P07', OSTALO, 'Propolis u spreju', '20 ml', 750),
   p('S01', POSEBNO, 'Bagrem u saću', '900 g', 1850),
@@ -46,8 +52,7 @@ export const PRODUCTS: Product[] = [
 ];
 
 export const SETTINGS: Settings = {
-  dostavaCenti: 500,
-  besplatnaDostavaOdCenti: 5000,
+  drzave: [{ naziv: 'Hrvatska', dostavaCenti: 500, besplatnaDostavaOdCenti: 5000 }],
   pouzeceCenti: 100,
   rokDana: 7,
   tipUsluge: 1,

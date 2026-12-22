@@ -1,5 +1,6 @@
 export const TAB_CATALOGUE = 'Cjenik';
 export const TAB_SETTINGS = 'Postavke';
+export const TAB_SHIPPING = 'Dostava';
 export const TAB_ORDERS = 'Narudžbe';
 
 export const CATALOGUE_HEADERS = {
@@ -9,6 +10,7 @@ export const CATALOGUE_HEADERS = {
   pakiranje: 'Pakiranje',
   cijena: 'Cijena',
   opis: 'Opis',
+  upute: 'Upute za korištenje',
   slika: 'Slika',
   trebaVrstu: 'Treba vrstu',
   aktivno: 'Aktivno',
@@ -24,22 +26,32 @@ export const CATALOGUE_REQUIRED: readonly string[] = [
   CATALOGUE_HEADERS.aktivno,
 ];
 
+export const SHIPPING_HEADERS = {
+  drzava: 'Država',
+  cijena: 'Cijena dostave',
+  besplatnoOd: 'Besplatna dostava od',
+  aktivno: 'Aktivno',
+} as const;
+
 export const SETTINGS_HEADERS = { kljuc: 'Ključ', vrijednost: 'Vrijednost', opis: 'Opis' } as const;
 
 export const ORDER_HEADERS = [
-  'Broj',
-  'Vrijeme',
   'Status',
+  'Vrijeme',
+  'Broj',
   'Ime i prezime',
-  'Adresa',
-  'Telefon',
+  'Ulica i kućni broj primatelja',
+  'Poštanski broj',
+  'Mjesto primatelja',
+  'Telefon primatelja',
   'E-adresa',
-  'Plaćanje',
+  'Država',
   'Stavke',
+  'Plaćanje',
   'Proizvodi',
   'Dostava',
   'Pouzeće',
-  'Ukupno',
+  'Ukupno s pouzećem',
   'Napomena',
   'Broj ponude',
   'PDF',

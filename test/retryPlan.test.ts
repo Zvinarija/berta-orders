@@ -10,11 +10,12 @@ const order: Order = {
   ulica: 'Ulica 1',
   postanskiBroj: '10000',
   mjesto: 'Zagreb',
+  drzava: 'Hrvatska',
   telefon: '091 234 5678',
   email: 'ana@example.com',
   nacinPlacanja: 'uplata',
 };
-const total = quote(PRODUCTS, SETTINGS, order.kolicine, 'uplata').ukupnoCenti;
+const total = quote(PRODUCTS, SETTINGS, order.kolicine, 'uplata', 'Hrvatska').ukupnoCenti;
 const now = new Date('2026-12-18T15:00:00Z');
 const minutesAgo = (m: number, s = 0): Date => new Date(now.getTime() - (m * 60 + s) * 1000);
 const row = (extra: Partial<{ status: string; vrijeme: Date; podaci: string; ukupnoCenti: number }> = {}) => ({
@@ -35,6 +36,14 @@ describe('planRetry', () => {
       expect(action.order).toEqual(order);
       expect(action.quote.ukupnoCenti).toBe(total);
     }
+  });
+
+  it('plans an order saved without a country as Hrvatska', () => {
+    const legacy: Record<string, unknown> = { ...order };
+    delete legacy['drzava'];
+    const action = plan(row({ podaci: JSON.stringify(legacy) }));
+    expect(action.kind).toBe('create');
+    if (action.kind === 'create') expect(action.order).toEqual(order);
   });
 
   it.each(['Ponuda izrađena', 'Greška', 'Provjeri u Solu', ''])('skips status "%s"', (status) => {

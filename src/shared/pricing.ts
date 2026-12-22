@@ -1,3 +1,4 @@
+import { HRVATSKA } from './catalogue';
 import type { NacinPlacanja, Product, Settings } from './catalogue';
 
 export interface Line {
@@ -28,6 +29,7 @@ export function quote(
   settings: Settings,
   kolicine: Record<string, number>,
   placanje: NacinPlacanja | null,
+  drzava: string,
 ): Quote {
   const stavke: Line[] = [];
   let proizvodiCenti = 0;
@@ -44,11 +46,12 @@ export function quote(
   }
 
   const hasProducts = stavke.length > 0;
-  const besplatnaDostava = hasProducts && proizvodiCenti >= settings.besplatnaDostavaOdCenti;
-  const dostavaCenti = hasProducts && !besplatnaDostava ? settings.dostavaCenti : 0;
-  const pouzeceCenti = hasProducts && placanje === 'pouzece' ? settings.pouzeceCenti : 0;
-  const doBesplatneCenti =
-    hasProducts && !besplatnaDostava ? settings.besplatnaDostavaOdCenti - proizvodiCenti : 0;
+  const country = settings.drzave.find((d) => d.naziv === drzava);
+  const threshold = country?.besplatnaDostavaOdCenti ?? null;
+  const besplatnaDostava = hasProducts && threshold !== null && proizvodiCenti >= threshold;
+  const dostavaCenti = hasProducts && country && !besplatnaDostava ? country.dostavaCenti : 0;
+  const pouzeceCenti = hasProducts && placanje === 'pouzece' && drzava === HRVATSKA ? settings.pouzeceCenti : 0;
+  const doBesplatneCenti = hasProducts && threshold !== null && !besplatnaDostava ? threshold - proizvodiCenti : 0;
 
   return {
     stavke,

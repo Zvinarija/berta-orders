@@ -2,7 +2,7 @@ import type { Product, Settings } from '../shared/catalogue';
 import { formatEur } from '../shared/money';
 import { quote } from '../shared/pricing';
 import type { Quote } from '../shared/pricing';
-import { validateOrder } from '../shared/validation';
+import { validateOrder, withDefaultCountry } from '../shared/validation';
 import type { Order } from '../shared/validation';
 import { STATUS } from './sheetSchema';
 
@@ -40,11 +40,11 @@ export function planRetry(
   } catch {
     return { kind: 'invalid', poruka: 'Podaci narudžbe nisu čitljivi.' };
   }
-  const checked = validateOrder(parsed, products, settings);
+  const checked = validateOrder(withDefaultCountry(parsed), products, settings);
   if (!checked.ok) {
     return { kind: 'invalid', poruka: `Narudžba više nije ispravna: ${checked.errors.map((e) => e.poruka).join(' ')}` };
   }
-  const q = quote(products, settings, checked.order.kolicine, checked.order.nacinPlacanja);
+  const q = quote(products, settings, checked.order.kolicine, checked.order.nacinPlacanja, checked.order.drzava);
   if (q.ukupnoCenti !== row.ukupnoCenti) {
     return { kind: 'price-changed', savedCenti: row.ukupnoCenti, nowCenti: q.ukupnoCenti };
   }

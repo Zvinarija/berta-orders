@@ -1,8 +1,9 @@
-import type { Product, Settings } from '../shared/catalogue';
+import { HRVATSKA } from '../shared/catalogue';
+import type { Drzava, Product, Settings } from '../shared/catalogue';
 import { lineLabel } from '../shared/pricing';
 import type { Quote } from '../shared/pricing';
 import type { Order } from '../shared/validation';
-import { CATALOGUE_HEADERS, CATALOGUE_REQUIRED, ORDER_HEADERS, SETTINGS_HEADERS } from './sheetSchema';
+import { CATALOGUE_HEADERS, CATALOGUE_REQUIRED, ORDER_HEADERS, SETTINGS_HEADERS, SHIPPING_HEADERS } from './sheetSchema';
 
 export type ServerSettings = Settings & {
   narudzbiPoSatu: number;
@@ -75,6 +76,50 @@ function parseIntValue(v: unknown): number | null {
   return /^\d+$/.test(s) && Number.isSafeInteger(Number(s)) ? Number(s) : null;
 }
 
+const MAX_UPUTE_LENGTH = 3000;
+
+// Line breaks inside the cell are kept for the page, so only their form and surplus are normalised.
+function uputeText(v: unknown): string {
+  if (typeof v !== 'string') return cellText(v);
+  return v
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export type ImageLink = { ok: true; url: string } | { ok: false; razlog: string };
+
+const NOT_HTTPS = 'poveznica slike mora počinjati s https://.';
+const DRIVE_FILE_ID = /^[A-Za-z0-9_-]{10,}$/;
+
+export function imageUrl(text: string): ImageLink {
+  if (!/^https:\/\/\S+$/i.test(text)) return { ok: false, razlog: NOT_HTTPS };
+  // The Apps Script V8 runtime has no URL global, so the link is split by hand.
+  const parts = /^https:\/\/([^/?#]+)([^?#]*)(?:\?([^#]*))?/i.exec(text);
+  if (!parts?.[1]) return { ok: false, razlog: NOT_HTTPS };
+  const host = parts[1].toLowerCase();
+  const pathname = parts[2] ?? '';
+  const query = (key: string): string =>
+    (parts[3] ?? '').split('&').find((pair) => pair.startsWith(`${key}=`))?.slice(key.length + 1) ?? '';
+  const queryId = query('id');
+  // A Drive share link opens a Drive page, not the image; thumbnail?id=... serves the image of a file shared as "Anyone with the link".
+  // drive.usercontent.google.com/download is where a uc link lands in the browser, so it gets copied too.
+  if (host === 'drive.google.com' || host === 'docs.google.com' || (host === 'drive.usercontent.google.com' && pathname === '/download')) {
+    const inPath = /\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(pathname)?.[1];
+    const id = inPath ?? (/^\/(open|uc|thumbnail|download)$/.test(pathname) && DRIVE_FILE_ID.test(queryId) ? queryId : undefined);
+    // Files shared before 2021 may need their resource key to be visible.
+    const key = query('resourcekey');
+    const suffix = /^[A-Za-z0-9_-]+$/.test(key) ? `&resourcekey=${key}` : '';
+    if (id !== undefined) return { ok: true, url: `https://drive.google.com/thumbnail?id=${id}&sz=w400${suffix}` };
+    if (pathname.includes('/folders/')) return { ok: false, razlog: 'poveznica vodi na mapu, a ne na sliku.' };
+    return { ok: false, razlog: 'poveznica s Google Diska nije poveznica na datoteku.' };
+  }
+  return { ok: true, url: text };
+}
+
 export function parseCatalogue(values: unknown[][]): { products: Product[]; errors: string[] } {
   const errors: string[] = [];
   const idx = headerIndex(values[0]);
@@ -109,8 +154,16 @@ export function parseCatalogue(values: unknown[][]): { products: Product[]; erro
     const labelLength = cellText(get(row, CATALOGUE_HEADERS.naziv)).length + 1 + cellText(get(row, CATALOGUE_HEADERS.pakiranje)).length;
     if (labelLength > MAX_LABEL_LENGTH) rowErrors.push(`${where}: naziv i pakiranje su predugi.`);
 
-    const slika = cellText(get(row, CATALOGUE_HEADERS.slika));
-    if (slika !== '' && !/^https:\/\/\S+$/i.test(slika)) rowErrors.push(`${where}: poveznica slike mora počinjati s https://.`);
+    const slikaText = cellText(get(row, CATALOGUE_HEADERS.slika));
+    let slika = '';
+    if (slikaText !== '') {
+      const link = imageUrl(slikaText);
+      if (link.ok) slika = link.url;
+      else rowErrors.push(`${where}: ${link.razlog}`);
+    }
+
+    const upute = uputeText(get(row, CATALOGUE_HEADERS.upute));
+    if (upute.length > MAX_UPUTE_LENGTH) rowErrors.push(`${where}: upute su preduge (najviše ${String(MAX_UPUTE_LENGTH)} znakova).`);
 
     const aktivno = parseBool(get(row, CATALOGUE_HEADERS.aktivno));
     const trebaVrstu = parseBool(get(row, CATALOGUE_HEADERS.trebaVrstu));
@@ -142,20 +195,79 @@ export function parseCatalogue(values: unknown[][]): { products: Product[]; erro
     };
     const opis = cellText(get(row, CATALOGUE_HEADERS.opis));
     if (opis !== '') product.opis = opis;
+    if (upute !== '') product.upute = upute;
     if (slika !== '') product.slika = slika;
     products.push(product);
   }
   return { products, errors };
 }
 
-export function parseSettings(values: unknown[][]): { settings: ServerSettings; errors: string[] } {
+const SHIPPING_REQUIRED: readonly string[] = [SHIPPING_HEADERS.drzava, SHIPPING_HEADERS.cijena, SHIPPING_HEADERS.aktivno];
+
+export function parseShipping(values: unknown[][]): { drzave: Drzava[]; errors: string[] } {
+  const errors: string[] = [];
+  const idx = headerIndex(values[0]);
+  const missing = SHIPPING_REQUIRED.filter((h) => !idx.has(h));
+  if (missing.length > 0) {
+    return { drzave: [], errors: [`Dostava: nedostaje stupac ${missing.map((h) => `"${h}"`).join(', ')}.`] };
+  }
+
+  const get = (row: unknown[], header: string): unknown => {
+    const i = idx.get(header);
+    return i === undefined ? undefined : row[i];
+  };
+
+  const drzave: Drzava[] = [];
+  const seen = new Set<string>();
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    if (!row || isEmptyRow(row)) continue;
+    const where = `Dostava, redak ${String(r + 1)}`;
+    const rowErrors: string[] = [];
+
+    const typed = cellText(get(row, SHIPPING_HEADERS.drzava));
+    const key = typed.toLocaleLowerCase('hr');
+    // The code compares against HRVATSKA exactly (pouzeće, postal code, Solo address), so its spelling is fixed here.
+    const naziv = key === HRVATSKA.toLocaleLowerCase('hr') ? HRVATSKA : typed;
+    if (naziv === '') rowErrors.push(`${where}: nedostaje država.`);
+    else if (naziv.length > 50) rowErrors.push(`${where}: naziv države je predug.`);
+    else if (seen.has(key)) rowErrors.push(`${where}: država "${typed}" se ponavlja.`);
+
+    const dostavaCenti = eurosToCents(get(row, SHIPPING_HEADERS.cijena));
+    if (dostavaCenti === null) rowErrors.push(`${where}: cijena dostave nije ispravna.`);
+
+    const besplatnoRaw = get(row, SHIPPING_HEADERS.besplatnoOd);
+    let besplatnaDostavaOdCenti: number | null = null;
+    let besplatnoValid = true;
+    if (cellText(besplatnoRaw) !== '') {
+      besplatnaDostavaOdCenti = eurosToCents(besplatnoRaw);
+      if (besplatnaDostavaOdCenti === null) {
+        besplatnoValid = false;
+        rowErrors.push(`${where}: iznos za besplatnu dostavu nije ispravan.`);
+      }
+    }
+
+    const aktivno = parseBool(get(row, SHIPPING_HEADERS.aktivno));
+    if (aktivno === null) rowErrors.push(`${where}: kvačica mora biti true/false ili da/ne.`);
+
+    if (rowErrors.length > 0 || dostavaCenti === null || aktivno === null || !besplatnoValid) {
+      errors.push(...rowErrors);
+      continue;
+    }
+
+    seen.add(key);
+    if (aktivno) drzave.push({ naziv, dostavaCenti, besplatnaDostavaOdCenti });
+  }
+  if (drzave.length === 0 && errors.length === 0) errors.push('Dostava: nema nijedne aktivne države.');
+  return { drzave, errors };
+}
+
+export function parseSettings(values: unknown[][]): { settings: Omit<ServerSettings, 'drzave'>; errors: string[] } {
   const errors: string[] = [];
   const idx = headerIndex(values[0]);
   const keyCol = idx.get(SETTINGS_HEADERS.kljuc);
   const valueCol = idx.get(SETTINGS_HEADERS.vrijednost);
-  const settings: ServerSettings = {
-    dostavaCenti: 500,
-    besplatnaDostavaOdCenti: 5000,
+  const settings: Omit<ServerSettings, 'drzave'> = {
     pouzeceCenti: 100,
     rokDana: 7,
     tipUsluge: 0,
@@ -199,8 +311,6 @@ export function parseSettings(values: unknown[][]): { settings: ServerSettings; 
     else set(n);
   };
 
-  euro('dostava', (c) => (settings.dostavaCenti = c));
-  euro('besplatna_dostava_od', (c) => (settings.besplatnaDostavaOdCenti = c));
   euro('pouzece', (c) => (settings.pouzeceCenti = c));
   integer('rok_dana', 0, (n) => (settings.rokDana = n));
   integer('tip_usluge', 1, (n) => (settings.tipUsluge = n), true);
@@ -261,15 +371,18 @@ export function orderRow(
     Vrijeme: o.vrijeme,
     Status: textCell(o.status),
     'Ime i prezime': textCell(order.ime),
-    Adresa: textCell(`${order.ulica}, ${order.postanskiBroj} ${order.mjesto}`),
-    Telefon: textCell(order.telefon),
+    'Ulica i kućni broj primatelja': textCell(order.ulica),
+    'Poštanski broj': textCell(order.postanskiBroj),
+    'Mjesto primatelja': textCell(order.mjesto),
+    'Telefon primatelja': textCell(order.telefon),
     'E-adresa': textCell(order.email),
+    Država: textCell(order.drzava),
     Plaćanje: textCell(order.nacinPlacanja === 'uplata' ? 'Uplata' : 'Pouzeće'),
     Stavke: textCell(itemsText(quote, order, o.products)),
     Proizvodi: euros(quote.proizvodiCenti),
     Dostava: euros(quote.dostavaCenti),
     Pouzeće: euros(quote.pouzeceCenti),
-    Ukupno: euros(quote.ukupnoCenti),
+    'Ukupno s pouzećem': order.nacinPlacanja === 'pouzece' ? euros(quote.ukupnoCenti) : '',
     Napomena: textCell(order.napomena ?? ''),
     'Broj ponude': '',
     PDF: '',

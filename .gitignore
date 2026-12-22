@@ -4,3 +4,5 @@ dist/
 .clasprc.json
 .env
 coverage/
+deployment-id.txt
+.idea/

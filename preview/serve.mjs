@@ -19,7 +19,10 @@ function total(payload) {
   var sum = 0;
   data.proizvodi.forEach(function (p) { sum += (payload.kolicine[p.sifra] || 0) * p.cijenaCenti; });
   var s = data.postavke;
-  return sum + (sum >= s.besplatnaDostavaOdCenti ? 0 : s.dostavaCenti) + (payload.nacinPlacanja === 'pouzece' ? s.pouzeceCenti : 0);
+  var c = s.drzave.filter(function (d) { return d.naziv === payload.drzava; })[0];
+  var free = c.besplatnaDostavaOdCenti !== null && sum >= c.besplatnaDostavaOdCenti;
+  var cod = payload.nacinPlacanja === 'pouzece' && payload.drzava === 'Hrvatska' ? s.pouzeceCenti : 0;
+  return sum + (free ? 0 : c.dostavaCenti) + cod;
 }
 window.google = { script: { run: (function make(success, failure) {
   return {

@@ -1,4 +1,4 @@
-import { MAX_SOLO_STAVKI } from './catalogue';
+import { HRVATSKA, MAX_SOLO_STAVKI } from './catalogue';
 import type { NacinPlacanja, Product, Settings } from './catalogue';
 import { replaceLoneSurrogates } from './text';
 
@@ -9,6 +9,7 @@ export interface OrderInput {
   ulica: string;
   postanskiBroj: string;
   mjesto: string;
+  drzava: string;
   telefon: string;
   email: string;
   nacinPlacanja: NacinPlacanja;
@@ -33,7 +34,10 @@ const MSG = {
   ime: 'Upišite ime i prezime.',
   ulica: 'Upišite ulicu i kućni broj.',
   postanskiBroj: 'Upišite poštanski broj od 5 znamenki.',
+  postanskiBrojInozemstvo: 'Upišite poštanski broj.',
   mjesto: 'Upišite mjesto.',
+  drzava: 'Odaberite državu.',
+  pouzeceInozemstvo: 'Pouzeće je moguće samo za dostavu u Hrvatskoj.',
   telefon: 'Upišite broj telefona.',
   emailEmpty: 'Upišite e-adresu na koju šaljemo ponudu.',
   emailInvalid: 'Provjerite e-adresu.',
@@ -103,6 +107,11 @@ function validateQuantities(
   return { kolicine, errors };
 }
 
+// Orders saved, and pages loaded, before countries existed carry no drzava; they were all Croatian.
+export function withDefaultCountry(input: unknown): unknown {
+  return isPlainObject(input) && !('drzava' in input) ? { ...input, drzava: HRVATSKA } : input;
+}
+
 export function validateOrder(input: unknown, products: Product[], settings: Settings): ValidationResult {
   if (!isPlainObject(input)) {
     return { ok: false, errors: [{ polje: 'stavke', poruka: MSG.unreadable }] };
@@ -126,11 +135,19 @@ export function validateOrder(input: unknown, products: Product[], settings: Set
   const ulica = singleLine(input['ulica']);
   if (!between(ulica, 3, 150)) fail('ulica', MSG.ulica);
 
+  const drzava = singleLine(input['drzava']);
+  const drzavaValid = settings.drzave.some((d) => d.naziv === drzava);
+
   const postanskiBroj = singleLine(input['postanskiBroj']);
-  if (!/^\d{5}$/.test(postanskiBroj)) fail('postanskiBroj', MSG.postanskiBroj);
+  if (drzava === HRVATSKA) {
+    if (!/^\d{5}$/.test(postanskiBroj)) fail('postanskiBroj', MSG.postanskiBroj);
+  } else if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$/.test(postanskiBroj)) {
+    fail('postanskiBroj', MSG.postanskiBrojInozemstvo);
+  }
 
   const mjesto = singleLine(input['mjesto']);
   if (!between(mjesto, 2, 60)) fail('mjesto', MSG.mjesto);
+  if (!drzavaValid) fail('drzava', MSG.drzava);
 
   const telefon = singleLine(input['telefon']);
   const digits = telefon.replace(/\D/g, '').length;
@@ -142,6 +159,7 @@ export function validateOrder(input: unknown, products: Product[], settings: Set
 
   const placanje = input['nacinPlacanja'];
   if (placanje !== 'uplata' && placanje !== 'pouzece') fail('nacinPlacanja', MSG.nacinPlacanja);
+  else if (placanje === 'pouzece' && drzavaValid && drzava !== HRVATSKA) fail('nacinPlacanja', MSG.pouzeceInozemstvo);
 
   const napomena = text(input['napomena']);
   if (napomena.length > 500) fail('napomena', MSG.napomena);
@@ -156,6 +174,7 @@ export function validateOrder(input: unknown, products: Product[], settings: Set
     ulica,
     postanskiBroj,
     mjesto,
+    drzava,
     telefon,
     email,
     nacinPlacanja: placanje,

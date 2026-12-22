@@ -13,7 +13,7 @@
     "test": "vitest run --passWithNoTests",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "push": "npm run build && clasp push --force",
-    "deploy": ": \"${DEPLOYMENT_ID:?set DEPLOYMENT_ID}\" && npm run push && clasp update-deployment \"$DEPLOYMENT_ID\" --description \"$(git describe --always --dirty 2>/dev/null || echo unversioned)\""
+    "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

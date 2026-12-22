@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateOrder } from '../src/shared/validation';
+import { validateOrder, withDefaultCountry } from '../src/shared/validation';
 import type { FieldError } from '../src/shared/validation';
 import { PRODUCTS, SETTINGS } from './fixtures';
 
@@ -9,12 +9,17 @@ const valid = () => ({
   ulica: 'Ilica 10',
   postanskiBroj: '10000',
   mjesto: 'Zagreb',
+  drzava: 'Hrvatska',
   telefon: '091 234 5678',
   email: 'lucija@example.com',
   nacinPlacanja: 'uplata',
 });
 
-const run = (input: unknown) => validateOrder(input, PRODUCTS, SETTINGS);
+const WITH_ABROAD = {
+  ...SETTINGS,
+  drzave: [...SETTINGS.drzave, { naziv: 'Slovenija', dostavaCenti: 900, besplatnaDostavaOdCenti: null }],
+};
+const run = (input: unknown) => validateOrder(input, PRODUCTS, WITH_ABROAD);
 
 function errorsOf(input: unknown): FieldError[] {
   const r = run(input);
@@ -88,7 +93,7 @@ describe('validateOrder', () => {
     it('treats prototype-named keys from parsed JSON as unavailable products', () => {
       const input: unknown = JSON.parse(
         '{"kolicine":{"__proto__":1,"constructor":1,"M01":1},"ime":"Lucija Horvat","ulica":"Ilica 10",' +
-          '"postanskiBroj":"10000","mjesto":"Zagreb","telefon":"091 234 5678","email":"l@example.com",' +
+          '"postanskiBroj":"10000","mjesto":"Zagreb","drzava":"Hrvatska","telefon":"091 234 5678","email":"l@example.com",' +
           '"nacinPlacanja":"uplata"}',
       );
       expect(errorsOf(input)).toEqual([
@@ -204,6 +209,49 @@ describe('validateOrder', () => {
     });
   });
 
+  describe('drzava', () => {
+    it('is kept in the returned order', () => {
+      const r = run({ ...valid(), drzava: ' Slovenija ', postanskiBroj: '1000' });
+      expect(r.ok && r.order.drzava).toBe('Slovenija');
+    });
+
+    it.each([['Atlantida'], [''], [undefined], [5], ['hrvatska']])('rejects %j', (drzava) => {
+      expect(errorsOf({ ...valid(), drzava })).toEqual([{ polje: 'drzava', poruka: 'Odaberite državu.' }]);
+    });
+
+    it('requires 5 digits for Hrvatska', () => {
+      expect(errorsOf({ ...valid(), postanskiBroj: 'A-1010' })).toEqual([
+        { polje: 'postanskiBroj', poruka: 'Upišite poštanski broj od 5 znamenki.' },
+      ]);
+    });
+
+    it.each([['1000'], ['A-1010'], ['SW1A 1AA']])('accepts the postal code %j abroad', (postanskiBroj) => {
+      expect(run({ ...valid(), drzava: 'Slovenija', postanskiBroj }).ok).toBe(true);
+    });
+
+    it.each([['-1'], ['x'], ['12345678901']])('rejects the postal code %j abroad', (postanskiBroj) => {
+      expect(errorsOf({ ...valid(), drzava: 'Slovenija', postanskiBroj })).toEqual([
+        { polje: 'postanskiBroj', poruka: 'Upišite poštanski broj.' },
+      ]);
+    });
+
+    it('reports only the country when cash on delivery comes with an unknown country', () => {
+      expect(errorsOf({ ...valid(), drzava: 'Atlantida', nacinPlacanja: 'pouzece' })).toEqual([
+        { polje: 'drzava', poruka: 'Odaberite državu.' },
+      ]);
+    });
+
+    it('rejects cash on delivery abroad on the payment field', () => {
+      expect(errorsOf({ ...valid(), drzava: 'Slovenija', postanskiBroj: '1000', nacinPlacanja: 'pouzece' })).toEqual([
+        { polje: 'nacinPlacanja', poruka: 'Pouzeće je moguće samo za dostavu u Hrvatskoj.' },
+      ]);
+    });
+
+    it('accepts cash on delivery in Hrvatska', () => {
+      expect(run({ ...valid(), nacinPlacanja: 'pouzece' }).ok).toBe(true);
+    });
+  });
+
   it('returns all errors in page order', () => {
     const errors = errorsOf({
       kolicine: {},
@@ -211,6 +259,7 @@ describe('validateOrder', () => {
       ulica: '',
       postanskiBroj: '',
       mjesto: '',
+      drzava: '',
       telefon: '',
       email: '',
       nacinPlacanja: '',
@@ -222,6 +271,7 @@ describe('validateOrder', () => {
       'ulica',
       'postanskiBroj',
       'mjesto',
+      'drzava',
       'telefon',
       'email',
       'nacinPlacanja',
@@ -239,5 +289,22 @@ describe('validateOrder', () => {
       { polje: 'postanskiBroj', poruka: 'Upišite poštanski broj od 5 znamenki.' },
       { polje: 'email', poruka: 'Upišite e-adresu na koju šaljemo ponudu.' },
     ]);
+  });
+});
+
+describe('withDefaultCountry', () => {
+  it('adds Hrvatska to an order without a country', () => {
+    const legacy: Record<string, unknown> = valid();
+    delete legacy['drzava'];
+    expect(withDefaultCountry(legacy)).toEqual({ ...legacy, drzava: 'Hrvatska' });
+  });
+
+  it('keeps a country that is present, even an empty one', () => {
+    expect(withDefaultCountry({ ...valid(), drzava: 'Slovenija' })).toHaveProperty('drzava', 'Slovenija');
+    expect(withDefaultCountry({ ...valid(), drzava: '' })).toHaveProperty('drzava', '');
+  });
+
+  it.each([[null], ['text'], [[1, 2]]])('returns %j unchanged', (input) => {
+    expect(withDefaultCountry(input)).toBe(input);
   });
 });

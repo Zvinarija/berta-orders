@@ -12,17 +12,30 @@ describe('buildPageData', () => {
       expect(json).not.toContain(hidden);
     }
     expect(data.postavke).toEqual({
-      dostavaCenti: SETTINGS.dostavaCenti,
-      besplatnaDostavaOdCenti: SETTINGS.besplatnaDostavaOdCenti,
+      drzave: SETTINGS.drzave,
       pouzeceCenti: SETTINGS.pouzeceCenti,
       maxKolicina: SETTINGS.maxKolicina,
     });
     expect(data.token).toBe('tok');
   });
 
+  it('copies the countries', () => {
+    const { drzave } = buildPageData(PRODUCTS, SETTINGS, 't').postavke;
+    expect(drzave).toEqual(SETTINGS.drzave);
+    expect(drzave[0]).not.toBe(SETTINGS.drzave[0]);
+  });
+
   it('keeps the optional description', () => {
     const mega = buildPageData(PRODUCTS, SETTINGS, 't').proizvodi.find((p) => p.sifra === 'S02');
     expect(mega?.opis).toBe('tri staklenke Imunobombe od 900 g');
+  });
+});
+
+describe('buildPageData upute', () => {
+  it('copies the instructions of a product', () => {
+    const { proizvodi } = buildPageData(PRODUCTS, SETTINGS, 't');
+    expect(proizvodi.find((p) => p.sifra === 'P04')?.upute).toBe('Primjer: Pola žličice ispod jezika ujutro natašte.\n\nČuvati u hladnjaku.');
+    expect(proizvodi.find((p) => p.sifra === 'M01')).not.toHaveProperty('upute');
   });
 });
 
